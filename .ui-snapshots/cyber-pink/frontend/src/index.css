@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-void-900: #050816;
+  --color-void-800: #0a1024;
+  --color-void-700: #111a35;
+  --color-void-600: #1b2a55;
+
+  --color-neon-cyan: #22e6ff;
+  --color-neon-pink: #ff3df2;
+  --color-neon-purple: #8b5cf6;
+
+  --color-text-main: #eaf7ff;
+  --color-text-muted: #a9c7d8;
+  --color-text-dim: #6f8aa8;
+
+  --color-signal-green: #39ffb0;
+  --color-signal-red: #ff5b7f;
+  --color-signal-gold: #ffd166;
+
+  /* 兼容旧页面引用，逐步迁移到新令牌 */
+  --color-felt-900: #050816;
+  --color-felt-800: #0a1024;
+  --color-felt-700: #111a35;
+  --color-felt-600: #1b2a55;
+  --color-gold-500: #22e6ff;
+  --color-gold-400: #67f0ff;
+  --color-cream-100: #eaf7ff;
+  --color-cream-200: #a9c7d8;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-void-900);
+  background-image:
+    radial-gradient(circle at 15% -10%, rgba(34, 230, 255, 0.16), transparent 42%),
+    radial-gradient(circle at 85% 0%, rgba(255, 61, 242, 0.12), transparent 38%),
+    linear-gradient(rgba(34, 230, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 230, 255, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+  color: var(--color-text-main);
+  font-family: 'Titillium Web', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 兼容旧页面：逐步替换为 Tailwind 组合类 */
+.felt-surface {
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(34, 230, 255, 0.1), transparent 45%),
+    radial-gradient(circle at 85% 100%, rgba(255, 61, 242, 0.08), transparent 50%),
+    repeating-linear-gradient(0deg, rgba(34, 230, 255, 0.03) 0 1px, transparent 1px 4px);
+}

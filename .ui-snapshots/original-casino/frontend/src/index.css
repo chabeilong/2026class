@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-felt-900: #05231b;
+  --color-felt-800: #083326;
+  --color-felt-700: #0d4634;
+  --color-felt-600: #14573f;
+  --color-gold-500: #d9a93c;
+  --color-gold-400: #e8c368;
+  --color-cream-100: #f3ecdc;
+  --color-cream-200: #ded3ba;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 50% -10%, var(--color-felt-700) 0%, var(--color-felt-900) 65%),
+    var(--color-felt-900);
+  background-attachment: fixed;
+  color: var(--color-cream-100);
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 台面质感：细密噪点 + 内阴影 */
+.felt-surface {
+  background-image:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.06), transparent 60%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.05) 0px,
+      rgba(0, 0, 0, 0.05) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
