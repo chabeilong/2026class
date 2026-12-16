@@ -209,6 +209,33 @@ mysql -h 127.0.0.1 -P 3306 -u mysqlAdmin -p -e 'SELECT COUNT(*) FROM card.game_r
 
 ## 4. 验收记录
 
+### 2026-12-11（收尾测试 P0-1 ~ P0-3：E2E 骨架 + 反例 + 不变量）
+
+| 检查项 | 结果 |
+|---|---|
+| 装配重构 | 新增 `backend/src/app-factory.ts`（`createApp`：前缀 / CORS / ValidationPipe）与 `common/config/app-options.ts`（唯一环境读取点）；`main.ts` 改为复用，E2E 与生产共用同一份装配 |
+| 接口级 E2E | 新增 `backend/test/api.e2e.cjs`（19 条）+ 脚本 `test:e2e`；启动前把 `DB_*` 占位为空串，`DatabaseModule` 稳定判定「未配置」，不依赖本机 MySQL |
+| E2E 覆盖 | health / 大厅 / 三款规则契约 / 开局快照 / 未知 id 404 / 白名单外字段 400 / 叫分越界 / 非法出牌（空数组、重复牌、手牌外牌、超长数组、非数组）/ 阶段守卫 409 / 终局后操作 409 且状态冻结 / 并发重复加抽一成一败 / 两局状态隔离 / 无库时战绩占位 |
+| 不变量测试 | 新增 `backend/test/invariants.test.cjs`（7 条，`npm test` 内含）；用引擎可注入随机源固定 120 个 seed，覆盖洗牌双射、发牌守恒、叫 3 分定庄守恒、21 点牌数守恒、三款游戏 800 步内收敛 |
+| 伪实现审计 | 全库无 `NODE_ENV` 分支、无空 `catch`、无 fixture 特判；`health.service` 原直接读 `process.env.npm_package_version`，已收敛到 `common/config/app-options.ts` 的 `resolveServiceVersion()` |
+| 架构守卫（新增 3 条） | `boundaries.test.cjs`：环境变量只允许 `common/config` 与 `common/database` 读取、生产代码禁 `NODE_ENV`、应用装配只能来自 `app-factory.ts`；用临时探针文件做过负向验证，三条全部报错，探针已删除 |
+| 遗留兜底 | `running-fast/engine.ts` 的 `leader?.seat ?? 0`（D-04）、`doudizhu/engine.ts` 的 `highestBidder ?? 0`（三家不叫时本机以 1 分成地主，规则已写明，保留） |
+| 独立视角复核 | 用不带上下文的子代理、只依据规则文档（不读 src / test）重推 194 条业务承诺；据此补 9 条最易漏的边界测试（`test/rules-edge.test.cjs`）：等点数与长度不同不可压、A2345 主点数按 5、过牌计数必须被中间出牌重置、2 不进连对、飞机翅膀约束、双方同时爆牌判平、牌堆剩 2 张仍可成回合、重抽不消耗加抽 |
+| D-05（已修） | 跑得快把 `22 33 44` 识别成连对，与「2 参与顺子但不参与连对」冲突；`running-fast/patterns.ts` 补上 2 的排除并加回归测试 |
+| 覆盖盲区（已知） | ① 30 分钟 TTL 清理需注入时钟；② 真实落库与战绩统计需连真库（E2E 目前走无库占位）；③ 越权/非本机回合在 HTTP 层不可达（接口无 seat 参数，服务端总推进到座位 0）；④ 并发两次 `draw` 文档未定义语义；⑤ 电脑「最弱一手」的量化口径文档未定义 |
+| 文档冲突（已记录） | 跑得快 ♦3 可能落入底牌（D-04）；21 点「任意一方超过 21 点立即结束」与「双方同时爆牌按平局」互相牵扯——实测玩家先爆时庄家仍抽完本回合，故平局可成立 |
+| 门禁 | `lint` / `format:check` / `typecheck` 退出码 0；单测 **58 / 58**（38 规则 + 7 不变量 + 10 边界 + 9 独立复核补测）；E2E **19 / 19**；E2E 连跑 15 次与 8 次均无抖动 |
+| CI 与钩子 | 新增 `scripts/ci.sh`（lint → format → typecheck → build → unit → e2e，失败即退出，日志写 `.ci-logs/` 且不入库）、`scripts/hooks/{pre-commit,pre-push}` 与 `scripts/install-hooks.sh`；钩子已安装到 `.git/hooks` |
+| 负向验证 | 故意写入类型错误 + 格式漂移 + 跨游戏引用：pre-commit 钩子退出码 1、`format:check` 退出码 1、边界守卫精确报出越界文件；删除后 `ci.sh` 全链路 6/6 PASS（`CI_EXIT=0`） |
+| D-01（已修） | 21 点重复加抽 / 重复弃牌重抽原本返回 **500**；新增 `BlackjackRuleError`，服务层 `runRuleAction` 把规则违例翻译成 **409**，其它异常照旧上抛 |
+| D-02（待决策） | `POST /games` 会自动推进电脑回合，斗地主可能直接返回 `playing`、跑得快可能已出牌，HTTP 层无随机源注入；引擎 `startGame` / `createGame` 已支持 `random` 参数，可按 seed 复现 |
+| D-03（待确认） | `RunningFastSnapshot` 无 `lastPlaySeat`（`DoudizhuSnapshot` 有），前端无法得知谁出的牌 |
+| D-04（已修） | 跑得快随机移出 4 张底牌，约 7.7% 的对局会连 ♦3 一起移出，`startGame` 原本以 `leader?.seat ?? 0` 静默回退座位 0。修复：发牌后若 ♦3 落在移出的 4 张里，与随机一张手牌互换，兜底改为显式报错；规则文档补「♦3 必定发到某一家」；2 万 seed 抽样 0 违例 |
+| 交付文档 | 新增 `docs/test-plan.md`（分层 / 矩阵 / 不测项 / 缺陷分级）与 `docs/test-report.md`（结果、D-01~D-05 缺陷表、承诺→测试入口、信任边界声明）；README 增「测试与门禁」章节，并修正 `/rules` 数量「两个 → 三个」 |
+| 前端最小验证 | 本机无浏览器，未做 UI 自动化；替代证据为：前端构建纳入 `ci.sh`、新增「前端不得复制后端判定逻辑」守卫（10 条边界中第 10 条）、无浏览器链路冒烟（见下）、UI 人工走查清单 `docs/ui-checklist.md` |
+| 无浏览器冒烟（2026-12-11） | 后端 `node dist/main.js` + Vite dev 同起：`GET /` 200 且含 `#root`；`/src/main.tsx` 200；`/api/health` 经代理返回 ok；`/api/games` 返回三款；经代理 `POST /api/blackjack/games`、`/draw` 正常（round 1→2）；未知 id 仍 404 |
+| 环境发现 | 本机 3306 是系统 mysql，**没有 `card` 库**（后端按 `.env` 启动时报 `Unknown database 'card'`，TypeORM 重试耗尽后退出）。冒烟时用空 `DB_*` 启动以跳过数据库；若要用战绩功能，需先跑 `/mnt/f/21QianYuanYuan/db/start-mysql.sh` 切回用户级实例 |
+
 ### 2026-12-10（收尾测试阶段 0：基线冻结）
 
 | 检查项 | 结果 |

@@ -106,7 +106,10 @@ export function identifyPattern(cards: readonly Card[]): CardPattern | null {
   ) {
     const values = groups.map((group) => group.value);
     const high = values[values.length - 1];
-    if (high !== undefined && !values.includes(14) && isConsecutive(values)) {
+    // 规则文档 §2：2 可以进顺子，但不参与连对；A 同样不参与连对
+    const hasTwo = values.includes(2);
+    const hasAce = values.includes(14);
+    if (high !== undefined && !hasTwo && !hasAce && isConsecutive(values)) {
       return {
         type: 'double-straight',
         mainRank: high,

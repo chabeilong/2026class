@@ -22,6 +22,17 @@ export interface BlackjackGameState {
   recorded: boolean;
 }
 
+/**
+ * 规则违例：客户端可以触发的非法操作。
+ * 服务层据此翻译成 4xx，避免「重复加抽」这类客户端错误被 Nest 当成 500。
+ */
+export class BlackjackRuleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BlackjackRuleError';
+  }
+}
+
 function draw(state: BlackjackGameState): Card {
   const card = state.deck.pop();
   if (!card) throw new Error('牌堆已空，无法继续发牌');
@@ -75,7 +86,7 @@ export function createGame(id: string, random: () => number = Math.random): Blac
 export function bonusDraw(state: BlackjackGameState): void {
   assertPlaying(state);
   if (state.round !== 1 || !state.canBonusDraw) {
-    throw new Error('第一回合的加抽机会已用完');
+    throw new BlackjackRuleError('第一回合的加抽机会已用完');
   }
 
   state.canBonusDraw = false;
@@ -107,7 +118,7 @@ export function nextRound(state: BlackjackGameState): void {
 /** 弃牌重抽：弃掉当前手牌，重新抽一张，整局仅一次。 */
 export function redraw(state: BlackjackGameState): void {
   assertPlaying(state);
-  if (!state.canRedraw) throw new Error('本局已经使用过弃牌重抽');
+  if (!state.canRedraw) throw new BlackjackRuleError('本局已经使用过弃牌重抽');
 
   state.canRedraw = false;
   if (state.deck.length === 0) {

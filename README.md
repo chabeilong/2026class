@@ -139,7 +139,7 @@ nginx :80  →  静态页面 frontend/dist
 | GET | `/api/game-records` | 最近对局记录（读库） |
 | GET | `/api/game-records/stats?gameId=blackjack` | 本机玩家战绩统计 |
 
-> 两个 `/rules` 接口会返回 `displayOrder`（`ranks` / `suits`），供前端展示排序使用，不参与规则判定。
+> 三个 `/rules` 接口都会返回 `displayOrder`（`ranks` / `suits`），供前端展示排序使用，不参与规则判定。
 
 ## 常用命令
 
@@ -149,12 +149,26 @@ npm run format:check # 前后端 prettier 格式校验
 npm run typecheck    # 前后端 TypeScript 类型检查
 npm run build        # 前后端构建
 npm run verify       # 一键：lint + format:check + typecheck + build
-npm test             # 后端规则单测（先构建再运行）
+npm test             # 后端单测（规则 + 不变量 + 架构守卫，先构建再运行）
 ```
+
+## 测试与门禁
+
+```bash
+npm --prefix backend run test:e2e   # 接口级 E2E（不依赖数据库）
+./scripts/ci.sh                     # 一键全链路，日志写 .ci-logs/
+./scripts/install-hooks.sh          # 安装 pre-commit / pre-push 钩子
+```
+
+- 分层与覆盖矩阵见 [docs/test-plan.md](docs/test-plan.md)，结果与缺陷记录见 [docs/test-report.md](docs/test-report.md)。
+- 规则判定只在后端；前端复制判定逻辑、生产代码出现 `NODE_ENV` 分支、或出现第二处应用装配，都会被 `backend/test/boundaries.test.cjs` 拦下。
 
 ## 文档
 
 - [docs/status.md](docs/status.md) — **项目现状快照（新会话先读这个）**
+- [docs/test-plan.md](docs/test-plan.md) — 测试计划：分层、矩阵、不测项
+- [docs/test-report.md](docs/test-report.md) — 测试报告：结果、缺陷、信任边界
+- [docs/ui-checklist.md](docs/ui-checklist.md) — UI 人工走查清单（本机无浏览器时的替代证据）
 - [docs/architecture.md](docs/architecture.md) — 架构与模块划分
 - [docs/database.md](docs/database.md) — 数据库设计（已实施）
 - [docs/running-fast-rules.md](docs/running-fast-rules.md) — 跑得快规则（已实施）

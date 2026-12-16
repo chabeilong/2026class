@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# 提交前只做「不会因业务逻辑变化而变慢」的检查，控制在可接受时间内。
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+echo "[pre-commit] lint + format:check"
+npm run lint --silent
+npm run format:check --silent

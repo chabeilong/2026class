@@ -8,6 +8,7 @@ import { createGameRulesPayload } from '../common/game-catalog/game-rules';
 import { GameRecordService } from '../game-record/game-record.service';
 import type { BlackjackGameState } from './game';
 import {
+  BlackjackRuleError,
   bonusDraw as bonusDrawGame,
   createGame,
   nextRound as nextRoundGame,
@@ -54,23 +55,38 @@ export class BlackjackService {
 
   async bonusDraw(id: string): Promise<BlackjackSnapshot> {
     const state = this.requireActiveGame(id);
-    bonusDrawGame(state);
+    this.runRuleAction(() => bonusDrawGame(state));
     await this.persistIfFinished(state);
     return toSnapshot(state);
   }
 
   async nextRound(id: string): Promise<BlackjackSnapshot> {
     const state = this.requireActiveGame(id);
-    nextRoundGame(state);
+    this.runRuleAction(() => nextRoundGame(state));
     await this.persistIfFinished(state);
     return toSnapshot(state);
   }
 
   async redraw(id: string): Promise<BlackjackSnapshot> {
     const state = this.requireActiveGame(id);
-    redrawGame(state);
+    this.runRuleAction(() => redrawGame(state));
     await this.persistIfFinished(state);
     return toSnapshot(state);
+  }
+
+  /**
+   * 规则违例是客户端错误，必须保持 4xx。
+   * 引擎抛出的裸 Error 会被 Nest 兜成 500，前端就无法区分「操作非法」与「服务故障」。
+   */
+  private runRuleAction(action: () => void): void {
+    try {
+      action();
+    } catch (error) {
+      if (error instanceof BlackjackRuleError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
   }
 
   private requireGame(id: string): BlackjackGameState {

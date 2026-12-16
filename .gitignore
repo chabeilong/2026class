@@ -26,6 +26,9 @@ coverage/
 # AI 工具元数据（.codebuddy 内的计划与本地状态不入库）
 .codebuddy/
 
+# 门禁日志
+.ci-logs/
+
 # 编辑器 / 系统
 .DS_Store
 Thumbs.db

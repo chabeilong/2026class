@@ -2,6 +2,8 @@ import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
+import { resolveServiceVersion } from '../config/app-options';
+
 export type DatabaseStatus = 'connected' | 'unreachable' | 'not-configured';
 
 export interface HealthPayload {
@@ -24,7 +26,7 @@ export class HealthService {
     return {
       status: 'ok',
       service: 'poker-playground-backend',
-      version: process.env.npm_package_version ?? '0.1.0',
+      version: resolveServiceVersion(),
       timestamp: new Date().toISOString(),
       uptime: Math.round(process.uptime()),
       database: await this.probeDatabase(),

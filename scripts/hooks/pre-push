@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# 推送前跑完整门禁：lint / format / typecheck / build / 单测 / E2E。
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+exec ./scripts/ci.sh

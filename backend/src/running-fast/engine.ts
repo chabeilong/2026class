@@ -41,8 +41,28 @@ const fail = (code: ActionFailureCode, reason: string): ActionResult => ({
   reason,
 });
 
+/**
+ * 规则要求「持方块 3 者先出」，但 52 张牌只发 48 张。
+ * 若方块 3 恰好落在被移出的 4 张里，就与一张手牌互换，
+ * 保证规则承诺永远成立——而不是静默退化成座位 0 先出。
+ */
+function ensureDiamondThreeIsDealt(deck: Card[], dealtCount: number, random: () => number): void {
+  const index = deck.findIndex((card) => card.rank === '3' && card.suit === 'diamond');
+  if (index === -1 || index < dealtCount) return;
+
+  const swapIndex = Math.floor(random() * dealtCount);
+  const diamondThree = deck[index];
+  const target = deck[swapIndex];
+  if (diamondThree === undefined || target === undefined) return;
+
+  deck[swapIndex] = diamondThree;
+  deck[index] = target;
+}
+
 export function startGame(id: string, random: () => number = Math.random): RunningFastState {
   const deck = shuffle(createDeck(), random);
+  ensureDiamondThreeIsDealt(deck, PLAYER_COUNT * HAND_SIZE, random);
+
   const players: RunningFastPlayer[] = Array.from({ length: PLAYER_COUNT }, (_, seat) => ({
     seat,
     hand: deck.splice(0, HAND_SIZE),
@@ -52,11 +72,15 @@ export function startGame(id: string, random: () => number = Math.random): Runni
   const leader = players.find((player) =>
     player.hand.some((card) => card.rank === '3' && card.suit === 'diamond'),
   );
+  if (leader === undefined) {
+    // 发牌阶段已保证方块 3 在手，这里失败说明上游被改动，应当直接暴露而不是兜底
+    throw new Error('发牌异常：方块 3 未进入任何玩家手牌');
+  }
 
   return {
     id,
     players,
-    currentSeat: leader?.seat ?? 0,
+    currentSeat: leader.seat,
     lastPlay: null,
     leaderSeat: null,
     passCount: 0,

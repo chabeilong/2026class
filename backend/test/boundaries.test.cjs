@@ -200,3 +200,80 @@ test('前端不得引用后端实现', () => {
   }
   assert.deepEqual(violations, [], `前端不得 import 后端实现：\n${violations.join('\n')}`);
 });
+
+/** 这些是后端规则实现的名字，前端一旦出现就说明判定逻辑被复制了一份 */
+const RULE_IMPLEMENTATION_TOKENS = [
+  'identifyPattern',
+  'comparePatterns',
+  'handValue',
+  'isBustPattern',
+  'evaluateHand',
+];
+
+test('前端不得复制后端判定逻辑（只允许消费结果字段）', () => {
+  const violations = [];
+  for (const file of listSourceFiles(frontendSrcRoot)) {
+    const source = fs.readFileSync(file, 'utf8');
+    for (const token of RULE_IMPLEMENTATION_TOKENS) {
+      if (source.includes(token)) violations.push(`${display(file)} 出现 ${token}`);
+    }
+  }
+
+  assert.deepEqual(violations, [], `牌的判定只能在后端：\n${violations.join('\n')}`);
+});
+
+/**
+ * 以下三条是「伪实现」的结构性守卫：
+ * 生产代码一旦按测试环境分支、或者绕开统一装配，绿色结果就不再代表真实系统。
+ */
+const ENV_ALLOWED_PREFIXES = ['common/config/', 'common/database/'];
+
+/** 只检查真实代码：注释里提到 process.env 不算违规 */
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+test('原始环境变量只允许在配置层与数据库装配处读取', () => {
+  const violations = [];
+  for (const file of listSourceFiles(srcRoot)) {
+    const relative = path.relative(srcRoot, file).split(path.sep).join('/');
+    if (ENV_ALLOWED_PREFIXES.some((prefix) => relative.startsWith(prefix))) continue;
+    if (/process\.env/.test(stripComments(fs.readFileSync(file, 'utf8'))))
+      violations.push(display(file));
+  }
+
+  assert.deepEqual(
+    violations,
+    [],
+    `环境变量必须经配置层注入，以下文件直接读取了 process.env：\n${violations.join('\n')}`,
+  );
+});
+
+test('生产代码不得为测试环境开分支', () => {
+  const violations = [];
+  for (const file of listSourceFiles(srcRoot)) {
+    const source = stripComments(fs.readFileSync(file, 'utf8'));
+    if (/NODE_ENV/.test(source)) violations.push(display(file));
+  }
+
+  assert.deepEqual(violations, [], `业务实现不得感知 test/e2e 环境：\n${violations.join('\n')}`);
+});
+
+test('应用装配只有一个入口（app-factory.ts）', () => {
+  const appFactory = path.join(srcRoot, 'app-factory.ts');
+  const problems = [];
+
+  if (!fs.existsSync(appFactory)) {
+    problems.push('缺少 src/app-factory.ts：E2E 与生产将无法共用同一份装配');
+  }
+
+  for (const file of listSourceFiles(srcRoot)) {
+    if (file === appFactory) continue;
+    const source = fs.readFileSync(file, 'utf8');
+    if (/setGlobalPrefix\s*\(/.test(source)) problems.push(`${display(file)} 重复设置全局前缀`);
+    if (/new\s+ValidationPipe\s*\(/.test(source))
+      problems.push(`${display(file)} 重复装配校验管道`);
+  }
+
+  assert.deepEqual(problems, [], `应用装配出现分叉：\n${problems.join('\n')}`);
+});

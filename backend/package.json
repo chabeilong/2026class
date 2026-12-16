@@ -17,6 +17,7 @@
     "test": "npm run build && node --test test/*.test.cjs",
     "test:unit": "node --test test/*.test.cjs",
     "test:boundary": "node --test test/boundaries.test.cjs",
+    "test:e2e": "npm run build && node --test test/api.e2e.cjs",
     "db:migrate": "npm run build && node dist/common/database/migrate.js"
   },
   "dependencies": {
