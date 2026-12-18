@@ -1,14 +1,16 @@
 # 项目现状快照
 
-> 最后更新：2026-12-17
-> 新会话恢复顺序：本文件 → [`plan.md`](./plan.md)（完整规划）→ `plans/roadmap.md`（实现阶段再建）
-> 说明：项目当前处于**规划完成、代码尚未开始**阶段；本文只记录已发生的事实与已确认的决策。
+> 最后更新：2026-12-18
+> 新会话恢复顺序：本文件 → [`plan.md`](./plan.md)（完整方案）→ 实现阶段再读 `docs/architecture.md` 等
+> 说明：项目当前处于**方案已确认、代码尚未开始**阶段。本文只记录已发生的事实与已确认的决策。
 
 ---
 
 ## 0. 一句话现状
 
-`/home/student/work/project`（实际位于 `/mnt/f/21QianYuanYuan/project`）已初始化 Git 仓库并创建 `.gitignore`，**尚无任何项目代码或提交**。已确定的项目为「可扩展的实时多人网页游戏平台」，首个玩法为「你画我猜」，技术方案与页面/架构设计见 `docs/plan.md`，等待开始实现。
+项目为 Windows 桌面宠物应用「**喵时**」（Electron + React + Vite + TS + Tailwind + SQLite/sql.js）：一只橘白小猫悬浮桌面，支持点击随机台词等互动、自由拖拽、统计整台电脑今日/本周活跃使用时长、连续使用过久提醒休息，并提供统计面板、设置与托盘；最终需便携打包成绿色版 `.exe` + zip，保证解压到教师电脑双击即可运行。
+
+**当前仓库仅初始化了 Git、`.gitignore` 和本规划文档，尚未安装依赖、尚未编写任何应用代码。**
 
 ---
 
@@ -16,49 +18,56 @@
 
 | 项 | 事实 |
 |---|---|
-| 项目路径 | `/home/student/work/project` 是软链接，实际路径 `/mnt/f/21QianYuanYuan/project`（Windows F 盘，9p 挂载） |
-| Git 状态 | 分支 `master`，`git init` 已完成；仅 `.gitignore` 未跟踪；**0 提交** |
-| Git 身份 | `user.name`、`user.email` 均为空，**提交前需用户自行配置** |
-| Node / npm | Node v24.21.0，npm 12.0.2 |
-| 缺失工具 | 无 `sqlite3` CLI、无 `psql`、无 `docker`、无本机浏览器（chromium/chrome） |
-| 当前文件 | `.git/`、`.gitignore`、`docs/status.md`、`docs/plan.md` |
-
-> 注意：当前仓库在 F 盘（9p），构建速度会比 WSL 原生目录慢，`npm install` / `next build` 等命令耐心等待，避免并发执行 build。
-> 旧项目参考（只读、不要修改）：`/home/student/work/PokerPlayground`（实际同样在 F 盘 `21QianYuanYuan/PokerPlayground`）。
+| 项目路径 | `/home/student/work/project` 是软链接，实际路径 `/mnt/f/21QianYuanYuan/project`（F 盘 9p 挂载，构建较慢） |
+| Git 分支 | `main`，已关联上游 `origin/project`（`main...origin/project`） |
+| Git 远程 | `origin = https://github.com/chabeilong/2026class.git`（远程另有 `main`、`master`、`poker-playground`，本项目推在 `project` 分支） |
+| 最近提交 | `7294aad docs: initialize project repository with gitignore and plan`（旧版文档，未包含本次桌面宠物内容） |
+| Git 身份 | `git config user.name/email` 未写入；此前提交使用单次 `-c user.name="chabeilong" -c user.email="chabeilong@users.noreply.github.com"`，不修改 git config |
+| 工作区文件 | `.gitignore`、`docs/status.md`、`docs/plan.md`、`.codebuddy/`（未跟踪） |
+| Node / npm | v24.21.0 / 12.0.2（WSL 内） |
+| WSL 环境 | Ubuntu 26.04.1，WSLg 可用（`DISPLAY=:0`、`WAYLAND_DISPLAY=wayland-0`），npm registry 可达 |
+| Windows 环境 | Windows 10 19044（Win10 21H2），**Windows 侧未安装 node/npm**；可从 WSL 经 `cmd.exe` 调用 Windows 程序 |
+| 缺失工具 | 无 `wine`、`xvfb`、`sqlite3` CLI、Chrome/Chromium |
+| 旧项目参考（只读，不修改） | `/home/student/work/PokerPlayground`（Vite+React+Tailwind 前端 / NestJS+MySQL 后端，工程规范与文档流可借鉴） |
 
 ---
 
 ## 2. 已完成
 
-- [x] 2026-12-17：在 `/mnt/f/21QianYuanYuan/project` 执行 `git init`
-- [x] 2026-12-17：创建 `.gitignore`（Node/Next.js 产物、日志、环境变量、SQLite `.db`、编辑器/系统文件）
-- [x] 2026-12-17：完成项目方向讨论与技术方案规划，落盘为 `docs/plan.md`
+- [x] 2026-12-17：在 `/mnt/f/21QianYuanYuan/project` 执行 `git init`（分支 `main`）
+- [x] 2026-12-17：创建 `.gitignore`（Node/Next 产物、日志、环境变量、SQLite、编辑器/系统文件等）
+- [x] 2026-12-17：首次提交 `7294aad`，并配置远程 `origin`、推送至远程分支 `project`
+- [x] 2026-12-18：完成桌面宠物「喵时」的完整方案讨论并更新 `docs/plan.md`、`docs/status.md`（取代此前的"实时多人你画我猜"方案）
 
 ---
 
 ## 3. 尚未开始（下一步）
 
-全部实现工作均未开始，计划中的待办按依赖顺序为：
+全部实现工作未开始。按计划待办顺序：
 
-1. **setup-foundation**：Next.js + Tailwind + shadcn/ui + Socket.IO 自定义服务，ESLint/Prettier/Vitest 门禁脚手架
-2. **shared-contracts**：共享房间/Socket 事件契约、`GameModule` 接口、Drizzle SQLite 表结构
-3. **server-platform**：房间管理、会话重连、房主转让、计时循环、事件处理、战绩落库
-4. **draw-guess-module**：「你画我猜」纯逻辑模块（轮次、词库、落笔与猜词、计分、名次、边界守卫）
-5. **tests-core**：规则/计分单测 + Socket.IO 多客户端集成测试
-6. **frontend-pages**：手绘风首页、房间对局页、排行榜、玩法说明页
-7. **e2e-visual**：用 `playwright-cli` 验证双客户端实时对局并截图走查
-8. **docs-verify**：补全 README/AGENTS/架构与规则文档，跑通 `verify`，按里程碑提交 Git
+1. **setup-foundation**：安装依赖（AI 代装）并搭建 Electron + electron-vite + React + TS + Tailwind + shadcn 风格组件脚手架，配置 lint/format/test/verify 门禁
+2. **shared-and-database**：实现 shared 纯逻辑（统计/采样/提醒/台词/Zod/拖拽坐标）与 sql.js SQLite 数据库、迁移及 Repository
+3. **main-services**：主进程核心（窗口、托盘与「重置宠物位置」、IPC、单实例、5 秒采样、通知提醒、开机自启、自由拖拽落库）
+4. **pet-ui**：SVG 小猫多状态动画与透明宠物窗（自由拖拽、点击台词气泡、悬停、双击、右键菜单、点击穿透）
+5. **dashboard-settings-ui**：统计面板（四卡、周柱状图、历史）与设置页、手绘贴纸风样式
+6. **tests-and-visual**：Vitest 单测/集成/组件测试 + playwright-cli 截图走查
+7. **portable-pack**：win32 便携打包脚本产出 exe 与 zip，异机路径/全新数据目录冒烟 + Windows 验证清单
+8. **docs-and-commit**：补全 README/AGENTS/架构/测试文档并提交 Git
 
 ---
 
-## 4. 已定决策
+## 4. 已定决策（今天确认）
 
-- **项目方向**：实时多人网页游戏平台（下一步先交付「你画我猜」完整可玩版），后续按模块扩展新玩法（如谁是卧底）。
-- **形式**：网站，不做 `.exe`。理由：浏览器打开即玩、易分享展示；`.exe`（Tauri/Electron）仍需服务器且 WSL 下调试桌面窗口不便。
-- **实时机制**：Socket.IO 同源长连接；服务器持权威房间状态并广播；断线重连用 localStorage 会话 token + 房间快照；不需要 WebRTC。
-- **技术栈**（尝试新栈）：Next.js（App Router）+ React 19 + TypeScript strict + Tailwind CSS v4 + shadcn/ui + Socket.IO + Zod + SQLite（better-sqlite3）+ Drizzle ORM。单进程同源部署在 `0.0.0.0:3000`。
-- **工程纪律**（延续旧项目）：类型感知 ESLint、Prettier、`verify` = lint + format:check + typecheck + test + build、Vitest + socket.io-client 集成测试 + 边界守卫测试、文档流齐全、尽早持续提交（不再 0 commit）。
-- **兼容边界**：不修改旧项目 `PokerPlayground`；不修改 git config（提交前提醒用户配置身份）。
+- **方向**：Windows 桌面宠物「喵时」（替代此前讨论的实时多人「你画我猜」网页游戏方案，旧方案作废）。
+- **形态**：`.exe` 桌面应用（Web 做不了透明置顶、托盘、整机活跃检测、自启）。
+- **框架**：Electron + electron-vite + React 19 + Vite 5 + TypeScript strict + Tailwind 3.4.17 + shadcn 风格 Radix 组件 + zod + recharts + lucide-react；不采用 Tauri（Rust/MSVC 风险高）。旧项目 NestJS+MySQL 后端不沿用。
+- **宠物形象**：一只橘白小猫，用 SVG + CSS 动画自绘；单击随机台词气泡 + 开心动画（带冷却）、双击开统计、悬停显示今日活跃与倒计时、右键菜单、长时间活跃变困倦、提醒时举牌气泡。
+- **自由拖拽**：鼠标把猫拖到哪里猫就停在哪里，**不做任何屏幕边界/工作区约束**（负坐标、跨屏坐标都可），松开后保存实际坐标、启动原样恢复；托盘提供「重置宠物位置」作为兜底。
+- **时长口径**：整台电脑活跃时长（`powerMonitor.getSystemIdleTime()` 判定），不按应用统计（后续扩展）。
+- **数据库**：sql.js（SQLite WASM，无原生模块）单文件 `app.getPath('userData')/miao-time.db`，含 `schema_migrations`、`usage_daily`、`reminder_log`、`app_settings`、`window_state` 五表，迁移幂等、原子写、损坏 `.bak` 回退。
+- **工程五要素**：架构选型、数据库设计、程序分层、Lint 静态检查、自动化测试均已写入 `docs/plan.md`，实现时必须落地并体现在文档中。
+- **跨电脑交付**：便携绿色版文件夹 + zip（免安装、零原生模块、零外部 CDN、路径相对化、兼容中文用户名与空格路径）；每次改动后重跑打包；异机模拟冒烟 + Windows 人工验证清单。
+- **约束**：不修改旧项目 `PokerPlayground`；不修改 git config；依赖由 AI 安装；WSLg 预览 Electron 需 `--no-sandbox`；F 盘慢，避免并发安装/构建。
 
 ---
 
@@ -66,8 +75,10 @@
 
 | 文件 | 内容 |
 |---|---|
-| `docs/status.md` | 本文件：项目现状、环境事实、已完成/待办 |
-| `docs/plan.md` | 2026-12-17 Plan 模式讨论形成的完整方案：需求、选型、架构、协议、页面规划、目录结构、里程碑 |
+| `docs/status.md` | 本文件：项目现状、环境事实、已完成/待办、已定决策 |
+| `docs/plan.md` | 桌面宠物完整方案：架构选型、数据库设计、程序分层、Lint、自动化测试、采样与提醒规则、界面规划、跨电脑打包保证、目录结构与里程碑 |
+
+> 实现开始后应按计划新增：`docs/architecture.md`、`docs/test-plan.md`、`README.md`、`AGENTS.md`、`plans/roadmap.md`。
 
 ---
 
@@ -75,8 +86,8 @@
 
 ```bash
 cd /home/student/work/project
-git status --short --branch   # 当前应为 No commits yet on master
+git status --short --branch   # 当前应只有 .codebuddy/ 与本次文档改动
 ls -la                         # 查看是否已有脚手架文件
 ```
 
-先读 `docs/status.md` → `docs/plan.md`，确认用户当前想做什么（继续按计划实现 / 调整方向 / 仅文档更新）后再动手。
+先读 `docs/status.md` → `docs/plan.md`，确认用户意图（开始实现 / 修改方案 / 仅更新文档）后再动手。
