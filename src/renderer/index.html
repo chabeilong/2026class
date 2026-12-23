@@ -3,10 +3,64 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
     <title>喵时</title>
+    <style>
+      .boot-placeholder {
+        display: flex;
+        min-height: 100vh;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 24px;
+        color: #2b2a33;
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+        text-align: center;
+      }
+      .boot-placeholder strong {
+        font-size: 22px;
+        font-weight: 800;
+      }
+      .boot-placeholder span {
+        font-size: 13px;
+        color: #7a6f62;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-placeholder">
+        <strong>喵时</strong>
+        <span>正在准备界面…</span>
+      </div>
+    </div>
+    <script>
+      (function () {
+        function fail(message) {
+          var root = document.getElementById('root');
+          if (!root) return;
+          var placeholder = root.querySelector('.boot-placeholder');
+          if (!placeholder) return;
+          var detail = placeholder.querySelector('span');
+          if (detail) {
+            detail.textContent =
+              '界面加载遇到问题，请关闭这个窗口后重新打开。' +
+              (message ? '（' + message + '）' : '');
+          }
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            fail(event.message || '');
+          },
+          true,
+        );
+        window.addEventListener('unhandledrejection', function () {
+          fail('');
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

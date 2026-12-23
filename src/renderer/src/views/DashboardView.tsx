@@ -3,6 +3,7 @@ import { Cat, Settings } from 'lucide-react';
 import { HistoryList } from '../components/dashboard/HistoryList';
 import { StatCards } from '../components/dashboard/StatCards';
 import { WeekChart } from '../components/dashboard/WeekChart';
+import { BackButton } from '../components/ui/back-button';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { useHistory } from '../hooks/use-history';
@@ -20,6 +21,7 @@ export function DashboardView() {
       <div className="mx-auto flex max-w-[860px] flex-col gap-5">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
+            <BackButton />
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-ink bg-orange shadow-sticker-sm">
               <Cat className="h-7 w-7 text-ink" aria-hidden="true" />
             </span>

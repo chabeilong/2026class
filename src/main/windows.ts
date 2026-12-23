@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { app, BrowserWindow, screen } from 'electron';
@@ -15,6 +16,8 @@ export const SETTINGS_WINDOW_SIZE = { width: 720, height: 800 };
 
 const PRELOAD_PATH = join(__dirname, '../preload/index.js');
 const RENDERER_HTML_PATH = join(__dirname, '../renderer/index.html');
+const ICON_PATH = join(__dirname, '../../resources/icon.png');
+const WINDOW_ICON = existsSync(ICON_PATH) ? ICON_PATH : undefined;
 
 function routeHash(route: RendererRoute): string {
   return `/${route}`;
@@ -24,6 +27,8 @@ export class WindowManager {
   private petWindow: BrowserWindow | null = null;
   private dashboardWindow: BrowserWindow | null = null;
   private settingsWindow: BrowserWindow | null = null;
+  private dashboardReady = false;
+  private settingsReady = false;
   private petVisible = true;
 
   isPetVisible(): boolean {
@@ -53,6 +58,7 @@ export class WindowManager {
       width: PET_WINDOW_SIZE.width,
       height: PET_WINDOW_SIZE.height,
       title: APP_NAME,
+      icon: WINDOW_ICON,
       transparent: true,
       frame: false,
       hasShadow: false,
@@ -137,8 +143,10 @@ export class WindowManager {
       if (existing.isMinimized()) {
         existing.restore();
       }
-      existing.show();
-      existing.focus();
+      if (this.dashboardReady) {
+        existing.show();
+        existing.focus();
+      }
       return;
     }
     const dashboardWindow = this.createAuxWindow('dashboard', '喵时 · 统计面板', {
@@ -148,8 +156,16 @@ export class WindowManager {
       minHeight: 620,
     });
     this.dashboardWindow = dashboardWindow;
+    this.dashboardReady = false;
+    dashboardWindow.once('ready-to-show', () => {
+      if (!dashboardWindow.isDestroyed()) {
+        this.dashboardReady = true;
+        dashboardWindow.show();
+      }
+    });
     dashboardWindow.on('closed', () => {
       this.dashboardWindow = null;
+      this.dashboardReady = false;
     });
     this.loadRoute(dashboardWindow, 'dashboard');
   }
@@ -160,8 +176,10 @@ export class WindowManager {
       if (existing.isMinimized()) {
         existing.restore();
       }
-      existing.show();
-      existing.focus();
+      if (this.settingsReady) {
+        existing.show();
+        existing.focus();
+      }
       return;
     }
     const settingsWindow = this.createAuxWindow('settings', '喵时 · 设置', {
@@ -171,8 +189,16 @@ export class WindowManager {
       minHeight: 640,
     });
     this.settingsWindow = settingsWindow;
+    this.settingsReady = false;
+    settingsWindow.once('ready-to-show', () => {
+      if (!settingsWindow.isDestroyed()) {
+        this.settingsReady = true;
+        settingsWindow.show();
+      }
+    });
     settingsWindow.on('closed', () => {
       this.settingsWindow = null;
+      this.settingsReady = false;
     });
     this.loadRoute(settingsWindow, 'settings');
   }
@@ -193,6 +219,7 @@ export class WindowManager {
   ): BrowserWindow {
     const window = new BrowserWindow({
       title,
+      icon: WINDOW_ICON,
       width: size.width,
       height: size.height,
       minWidth: size.minWidth,
@@ -207,15 +234,22 @@ export class WindowManager {
         sandbox: true,
       },
     });
-    window.once('ready-to-show', () => {
-      if (!window.isDestroyed()) {
-        window.show();
-      }
-    });
     return window;
   }
 
-  private loadRoute(window: BrowserWindow, route: RendererRoute): void {
+  private loadRoute(window: BrowserWindow, route: RendererRoute, retried = false): void {
+    window.webContents.once(
+      'did-fail-load',
+      (_event, errorCode, errorDescription, _url, isMainFrame) => {
+        if (!isMainFrame || errorCode === -3) {
+          return;
+        }
+        logger.error('windows', `界面加载失败：${route} (${errorCode}) ${errorDescription}`);
+        if (!retried && !window.isDestroyed()) {
+          this.loadRoute(window, route, true);
+        }
+      },
+    );
     const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
     const target =
       !app.isPackaged && rendererUrl

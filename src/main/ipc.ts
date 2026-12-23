@@ -1,4 +1,4 @@
-import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { app, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 
 import { IPC_CHANNELS } from '../shared/channels';
 import { dragStartPayloadSchema, parseSettings } from '../shared/schemas';
@@ -10,6 +10,7 @@ export interface IpcDependencies {
   trackerService: TrackerService;
   openDashboard: () => void;
   openSettings: () => void;
+  closeCurrentWindow: (sender: WebContents) => void;
   setPetIgnoreMouseEvents: (ignore: boolean) => void;
   startPetDrag: (payload: DragStartPayload) => void;
   endPetDrag: () => void;
@@ -67,6 +68,10 @@ export function registerIpcHandlers(dependencies: IpcDependencies): void {
 
   ipcMain.handle(IPC_CHANNELS.openSettings, () => {
     dependencies.openSettings();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.goBack, (event: IpcMainInvokeEvent) => {
+    dependencies.closeCurrentWindow(event.sender);
   });
 
   ipcMain.handle(IPC_CHANNELS.snoozeReminder, () => {

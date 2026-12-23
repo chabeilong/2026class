@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import App from './App';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { applyRouteBodyClass, getAppRoute } from './lib/routing';
 
 applyRouteBodyClass(getAppRoute());
@@ -15,6 +16,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );

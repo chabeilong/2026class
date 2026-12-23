@@ -28,8 +28,8 @@ export interface PetDragState {
 }
 
 const DRAG_THRESHOLD_PX = 4;
-const DOUBLE_CLICK_WINDOW_MS = 300;
-const SINGLE_CLICK_DELAY_MS = 240;
+const DOUBLE_CLICK_WINDOW_MS = 500;
+const SINGLE_CLICK_DELAY_MS = DOUBLE_CLICK_WINDOW_MS + 20;
 
 export function usePetDrag(options: UsePetDragOptions): PetDragState {
   const [dragging, setDragging] = useState(false);

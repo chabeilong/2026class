@@ -13,6 +13,7 @@ export const IPC_CHANNELS = {
   showPetContextMenu: 'pet:show-context-menu',
   openDashboard: 'window:open-dashboard',
   openSettings: 'window:open-settings',
+  goBack: 'window:go-back',
   snoozeReminder: 'reminder:snooze',
   dismissReminder: 'reminder:dismiss',
   snapshotUpdated: 'tracker:snapshot',

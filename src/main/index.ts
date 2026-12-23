@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, Menu, Notification, powerMonitor, screen } from 'electron';
+import { app, BrowserWindow, Menu, Notification, powerMonitor, screen } from 'electron';
 
 import { IPC_CHANNELS } from '../shared/channels';
 import { APP_ID } from '../shared/constants';
@@ -24,6 +24,17 @@ let windowManager: WindowManager | null = null;
 let tray: MiaoTray | null = null;
 let dragController: PetDragController | null = null;
 let stopTimerLoop: (() => void) | null = null;
+
+const USER_DATA_ARG_PREFIX = '--user-data-dir=';
+
+function applyUserDataOverride(): void {
+  const override = process.argv.find((arg) => arg.startsWith(USER_DATA_ARG_PREFIX));
+  if (override) {
+    app.setPath('userData', override.slice(USER_DATA_ARG_PREFIX.length));
+  }
+}
+
+applyUserDataOverride();
 
 function resolveWasmPath(): string {
   const candidates = [
@@ -162,6 +173,12 @@ async function startApplication(): Promise<void> {
     trackerService: service,
     openDashboard: () => manager.openDashboard(),
     openSettings: () => manager.openSettings(),
+    closeCurrentWindow: (sender) => {
+      const window = BrowserWindow.fromWebContents(sender);
+      if (window && window !== manager.getPetWindow()) {
+        window.close();
+      }
+    },
     setPetIgnoreMouseEvents: (ignore) => {
       manager.getPetWindow()?.setIgnoreMouseEvents(ignore, { forward: true });
     },
@@ -198,6 +215,13 @@ async function startApplication(): Promise<void> {
     },
   });
   logger.info('main', '喵时已启动');
+
+  if (process.argv.includes('--smoke-test')) {
+    logger.info('main', '烟测模式启动成功，2 秒后自动退出');
+    setTimeout(() => {
+      app.quit();
+    }, 2000);
+  }
 }
 
 function cleanup(): void {

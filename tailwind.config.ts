@@ -17,7 +17,14 @@ const config: Config = {
         mint: '#6FC7B8',
       },
       fontFamily: {
-        sans: ['Nunito', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+        sans: [
+          'Nunito',
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          'WenQuanYi Micro Hei',
+          'sans-serif',
+        ],
       },
       boxShadow: {
         sticker: '4px 4px 0 0 #2B2A33',

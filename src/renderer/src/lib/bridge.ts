@@ -62,11 +62,34 @@ function createPreviewHistory(now: number): HistoryDay[] {
   return buildHistoryDays(days, now, 7);
 }
 
-function createPreviewBridge(): MiaoBridge {
+const PREVIEW_ROUTES = new Set(['#/pet', '#/dashboard', '#/settings']);
+
+export function createPreviewBridge(): MiaoBridge {
   let settings: Settings = { ...DEFAULT_SETTINGS };
   let snapshot: TrackerSnapshot = createPreviewSnapshot(Date.now(), settings);
   const snapshotListeners = new Set<(value: TrackerSnapshot) => void>();
   const settingsListeners = new Set<(value: Settings) => void>();
+  const routeStack: string[] = [];
+
+  const currentRoute = (): string =>
+    PREVIEW_ROUTES.has(window.location.hash) ? window.location.hash : '#/pet';
+
+  const navigate = (route: '#/pet' | '#/dashboard' | '#/settings'): void => {
+    const current = currentRoute();
+    if (current !== route) {
+      routeStack.push(current);
+      window.location.hash = route;
+    }
+  };
+
+  const navigateBack = (): void => {
+    const current = currentRoute();
+    let previous = routeStack.pop();
+    while (previous && (previous === current || !PREVIEW_ROUTES.has(previous))) {
+      previous = routeStack.pop();
+    }
+    window.location.hash = previous ?? '#/pet';
+  };
 
   const emitSnapshot = (next: TrackerSnapshot): void => {
     snapshot = next;
@@ -101,11 +124,15 @@ function createPreviewBridge(): MiaoBridge {
     setIgnoreMouseEvents: () => Promise.resolve(),
     showPetContextMenu: () => Promise.resolve(),
     openDashboard: () => {
-      window.location.hash = '#/dashboard';
+      navigate('#/dashboard');
       return Promise.resolve();
     },
     openSettings: () => {
-      window.location.hash = '#/settings';
+      navigate('#/settings');
+      return Promise.resolve();
+    },
+    goBack: () => {
+      navigateBack();
       return Promise.resolve();
     },
     snoozeReminder: () => {

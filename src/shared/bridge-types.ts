@@ -18,6 +18,7 @@ export interface MiaoBridge {
   showPetContextMenu: () => Promise<void>;
   openDashboard: () => Promise<void>;
   openSettings: () => Promise<void>;
+  goBack: () => Promise<void>;
   snoozeReminder: () => Promise<TrackerSnapshot>;
   dismissReminder: () => Promise<TrackerSnapshot>;
   onSnapshot: (listener: (snapshot: TrackerSnapshot) => void) => () => void;

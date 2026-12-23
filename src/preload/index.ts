@@ -40,6 +40,9 @@ const api: MiaoBridge = {
   openSettings: async () => {
     await ipcRenderer.invoke(IPC_CHANNELS.openSettings);
   },
+  goBack: async () => {
+    await ipcRenderer.invoke(IPC_CHANNELS.goBack);
+  },
   snoozeReminder: async () =>
     (await ipcRenderer.invoke(IPC_CHANNELS.snoozeReminder)) as TrackerSnapshot,
   dismissReminder: async () =>

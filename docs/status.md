@@ -1,93 +1,64 @@
-# 项目现状快照
+# 喵时 · 项目现状快照
 
-> 最后更新：2026-12-18
-> 新会话恢复顺序：本文件 → [`plan.md`](./plan.md)（完整方案）→ 实现阶段再读 `docs/architecture.md` 等
-> 说明：项目当前处于**方案已确认、代码尚未开始**阶段。本文只记录已发生的事实与已确认的决策。
+> 最后更新：2026-12-23  
+> 新会话阅读顺序：本文件 → [`plan.md`](plan.md) → [`architecture.md`](architecture.md) / [`database.md`](database.md) / [`test-plan.md`](test-plan.md)  
+> 状态：**开发完成，测试与打包验证通过，文档已补齐，已完成 Git 提交**。代码位于 `/home/student/work/project`。
 
----
+## 1. 一句话现状
 
-## 0. 一句话现状
+Windows 桌面宠物「喵时」已完成全部功能、工程门禁、自动化测试、浏览器视觉走查、Windows 便携打包与异机路径冒烟；当前仓库在 `main` 分支，构建产物在 `release/`（不提交）。
 
-项目为 Windows 桌面宠物应用「**喵时**」（Electron + React + Vite + TS + Tailwind + SQLite/sql.js）：一只橘白小猫悬浮桌面，支持点击随机台词等互动、自由拖拽、统计整台电脑今日/本周活跃使用时长、连续使用过久提醒休息，并提供统计面板、设置与托盘；最终需便携打包成绿色版 `.exe` + zip，保证解压到教师电脑双击即可运行。
+## 2. 已完成功能清单
 
-**当前仓库仅初始化了 Git、`.gitignore` 和本规划文档，尚未安装依赖、尚未编写任何应用代码。**
+- 透明无边框置顶小猫悬浮窗、单实例、托盘菜单、托盘重置位置
+- 交互：单击随机台词 + 开心动画（2s 冷却）、双击打开统计（500ms 判定窗口、单击延迟 520ms）、悬停显示今日活跃与下次休息倒计时、右键菜单、连续活跃偏久困倦、休息提醒举牌气泡（稍后提醒/知道啦）+ 系统通知 + 提示音
+- 自由拖拽：完全自由无屏幕边界约束，支持负坐标；松手落库 `window_state`；启动原样恢复；托盘「重置宠物位置」兜底
+- 透明区域点击穿透（命中测试 + `setIgnoreMouseEvents`）
+- 整机活跃统计：5 秒采样、60 秒落盘、锁屏/休眠不计时、跨天新日期、今日 + 本周周一至周日 + 最近 7 天历史
+- 休息提醒状态机、稍后提醒、离开重置、今日提醒次数
+- 统计面板（四卡、周柱状图、历史、空状态、返回、设置）与设置窗口（滑杆/开关/恢复默认/保存提示）
+- SQLite（sql.js WASM）单文件持久化、幂等迁移、原子写、损坏 `.bak` 备份重建
+- 渲染层加固：加载占位、加载失败提示、AppErrorBoundary、统计/设置窗口就绪后显示、加载失败重试
+- 图标生成（PNG/ICO）、便携 win32 打包脚本与纯 Node ZIP 写入器、`使用说明.txt`
 
----
+## 3. 仓库与环境事实
 
-## 1. 仓库与环境事实（已实测）
+- 项目根：`/home/student/work/project`（软链 → `/mnt/f/21QianYuanYuan/project`，WSL 与 Windows F 盘同一目录；F 盘 9p 较慢，避免并发构建）
+- Git：分支 `main`，远程 `origin = https://github.com/chabeilong/2026class.git`；本地 `main` 跟踪 `origin/project`；远程其它分支 `main`/`master`/`poker-playground` 不动
+- Git 身份未写入 config；提交使用 `git -c user.name="chabeilong" -c user.email="chabeilong@users.noreply.github.com" commit -m "..."`
+- 环境：WSL Ubuntu 26.04、WSLg、Node v24.21.0 / npm 12.0.2；Windows 10 19044（无 Node/npm）；npm registry 可达
+- 开发环境注意：工具启动的 Windows 子进程可能带进程级 `ELECTRON_RUN_AS_NODE=1`（仅该进程，未写入用户/系统环境变量），冒烟时在 PowerShell 中清除；正常双击不受影响
+- 数据目录：`%APPDATA%\miao-time\miao-time.db`（当前用户 `C:\Users\Student\AppData\Roaming\miao-time`）
 
-| 项                         | 事实                                                                                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 项目路径                   | `/home/student/work/project` 是软链接，实际路径 `/mnt/f/21QianYuanYuan/project`（F 盘 9p 挂载，构建较慢）                                     |
-| Git 分支                   | `main`，已关联上游 `origin/project`（`main...origin/project`）                                                                                |
-| Git 远程                   | `origin = https://github.com/chabeilong/2026class.git`（远程另有 `main`、`master`、`poker-playground`，本项目推在 `project` 分支）            |
-| 最近提交                   | `7294aad docs: initialize project repository with gitignore and plan`（旧版文档，未包含本次桌面宠物内容）                                     |
-| Git 身份                   | `git config user.name/email` 未写入；此前提交使用单次 `-c user.name="chabeilong" -c user.email="chabeilong@users.noreply.github.com"`，不修改 git config |
-| 工作区文件                 | `.gitignore`、`docs/status.md`、`docs/plan.md`、`.codebuddy/`（未跟踪）                                                                       |
-| Node / npm                 | v24.21.0 / 12.0.2（WSL 内）                                                                                                                   |
-| WSL 环境                   | Ubuntu 26.04.1，WSLg 可用（`DISPLAY=:0`、`WAYLAND_DISPLAY=wayland-0`），npm registry 可达                                                     |
-| Windows 环境               | Windows 10 19044（Win10 21H2），**Windows 侧未安装 node/npm**；可从 WSL 经 `cmd.exe` 调用 Windows 程序                                        |
-| 缺失工具                   | 无 `wine`、`xvfb`、`sqlite3` CLI、Chrome/Chromium                                                                                             |
-| 旧项目参考（只读，不修改） | `/home/student/work/PokerPlayground`（Vite+React+Tailwind 前端 / NestJS+MySQL 后端，工程规范与文档流可借鉴）                                  |
+## 4. 验证状态
 
----
+- `npm run verify`：lint / format:check / typecheck / test / build 全部通过（详见 [`test-plan.md`](test-plan.md)）
+- 自动化测试：18 个测试文件，103 条测试通过（单测、数据层集成、TrackerService 集成、托盘模板、导航栈、UI 组件、架构边界）
+- 浏览器视觉走查：playwright-cli 打开 `#/pet`、`#/dashboard`、`#/settings`，桌面/窄窗截图保存在 `docs/screenshots/`，控制台无错误
+- 打包产物：
+  - `release/MiaoTime-win32-x64/MiaoTime.exe`（免安装绿色目录）
+  - `release/MiaoTime-win32-x64.zip`（681 个文件，168.7 MiB）
+  - SHA256：`6208130b8c6334a37fccca715c29aa7a23d3a59dfcff6a86af544fe4088e8fb3`
+- 异机模拟冒烟（2026-12-23）：Python `zipfile.testzip()` 通过；Windows 自带 `Expand-Archive` 解压含中文/空格目录成功；在 `教师电脑 测试\喵时 便携版` + 全新 `用户 数据\崭新配置` 启动成功，数据库 5 张表与默认设置/窗口位置正确；中文路径下通过 CDP 模拟真实双击小猫，统计面板内容完整渲染
+- 用户桌面实际运行已验证：双击小猫打开统计面板、返回键、数据持久化（真实用户数据已记录活跃时长）
 
-## 2. 已完成
+## 5. 仍需人工确认（Windows 体验项）
 
-- [x] 2026-12-17：在 `/mnt/f/21QianYuanYuan/project` 执行 `git init`（分支 `main`）
-- [x] 2026-12-17：创建 `.gitignore`（Node/Next 产物、日志、环境变量、SQLite、编辑器/系统文件等）
-- [x] 2026-12-17：首次提交 `7294aad`，并配置远程 `origin`、推送至远程分支 `project`
-- [x] 2026-12-18：完成桌面宠物「喵时」的完整方案讨论并更新 `docs/plan.md`、`docs/status.md`（取代此前的"实时多人你画我猜"方案）
+- 锁屏/休眠期间不补计、系统通知展示、开机自启、提醒声音、多显示器下自由拖拽负坐标等依赖真实桌面交互的项目，按 [`test-plan.md`](test-plan.md) 第 4 节清单逐项确认
 
----
+## 6. 下一步可选扩展
 
-## 3. 尚未开始（下一步）
+1. 按应用统计使用时长（新增 migration version 2 与 `app_usage_daily` 表）
+2. 统计历史详情页 / 每日目标 / 成就
+3. 桌面快捷方式安装器或单文件 NSIS 安装包（当前为绿色便携版）
+4. 将 `resources/icon.ico` 写入 exe 嵌入图标（当前窗口/托盘图标已自定义，exe 文件图标仍为 Electron 默认；需要 Windows 资源编辑工具）
 
-全部实现工作未开始。按计划待办顺序：
+## 7. 文档索引
 
-1. **setup-foundation**：安装依赖（AI 代装）并搭建 Electron + electron-vite + React + TS + Tailwind + shadcn 风格组件脚手架，配置 lint/format/test/verify 门禁
-2. **shared-and-database**：实现 shared 纯逻辑（统计/采样/提醒/台词/Zod/拖拽坐标）与 sql.js SQLite 数据库、迁移及 Repository
-3. **main-services**：主进程核心（窗口、托盘与「重置宠物位置」、IPC、单实例、5 秒采样、通知提醒、开机自启、自由拖拽落库）
-4. **pet-ui**：SVG 小猫多状态动画与透明宠物窗（自由拖拽、点击台词气泡、悬停、双击、右键菜单、点击穿透）
-5. **dashboard-settings-ui**：统计面板（四卡、周柱状图、历史）与设置页、手绘贴纸风样式
-6. **tests-and-visual**：Vitest 单测/集成/组件测试 + playwright-cli 截图走查
-7. **portable-pack**：win32 便携打包脚本产出 exe 与 zip，异机路径/全新数据目录冒烟 + Windows 验证清单
-8. **docs-and-commit**：补全 README/AGENTS/架构/测试文档并提交 Git
-
----
-
-## 4. 已定决策（今天确认）
-
-- **方向**：Windows 桌面宠物「喵时」（替代此前讨论的实时多人「你画我猜」网页游戏方案，旧方案作废）。
-- **形态**：`.exe` 桌面应用（Web 做不了透明置顶、托盘、整机活跃检测、自启）。
-- **框架**：Electron + electron-vite + React 19 + Vite 5 + TypeScript strict + Tailwind 3.4.17 + shadcn 风格 Radix 组件 + zod + recharts + lucide-react；不采用 Tauri（Rust/MSVC 风险高）。旧项目 NestJS+MySQL 后端不沿用。
-- **宠物形象**：一只橘白小猫，用 SVG + CSS 动画自绘；单击随机台词气泡 + 开心动画（带冷却）、双击开统计、悬停显示今日活跃与倒计时、右键菜单、长时间活跃变困倦、提醒时举牌气泡。
-- **自由拖拽**：鼠标把猫拖到哪里猫就停在哪里，**不做任何屏幕边界/工作区约束**（负坐标、跨屏坐标都可），松开后保存实际坐标、启动原样恢复；托盘提供「重置宠物位置」作为兜底。
-- **时长口径**：整台电脑活跃时长（`powerMonitor.getSystemIdleTime()` 判定），不按应用统计（后续扩展）。
-- **数据库**：sql.js（SQLite WASM，无原生模块）单文件 `app.getPath('userData')/miao-time.db`，含 `schema_migrations`、`usage_daily`、`reminder_log`、`app_settings`、`window_state` 五表，迁移幂等、原子写、损坏 `.bak` 回退。
-- **工程五要素**：架构选型、数据库设计、程序分层、Lint 静态检查、自动化测试均已写入 `docs/plan.md`，实现时必须落地并体现在文档中。
-- **跨电脑交付**：便携绿色版文件夹 + zip（免安装、零原生模块、零外部 CDN、路径相对化、兼容中文用户名与空格路径）；每次改动后重跑打包；异机模拟冒烟 + Windows 人工验证清单。
-- **约束**：不修改旧项目 `PokerPlayground`；不修改 git config；依赖由 AI 安装；WSLg 预览 Electron 需 `--no-sandbox`；F 盘慢，避免并发安装/构建。
-
----
-
-## 5. 文档索引
-
-| 文件             | 内容                                                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/status.md` | 本文件：项目现状、环境事实、已完成/待办、已定决策                                                                              |
-| `docs/plan.md`   | 桌面宠物完整方案：架构选型、数据库设计、程序分层、Lint、自动化测试、采样与提醒规则、界面规划、跨电脑打包保证、目录结构与里程碑 |
-
-> 实现开始后应按计划新增：`docs/architecture.md`、`docs/test-plan.md`、`README.md`、`AGENTS.md`、`plans/roadmap.md`。
-
----
-
-## 6. 新会话快速恢复
-
-```bash
-cd /home/student/work/project
-git status --short --branch   # 当前应只有 .codebuddy/ 与本次文档改动
-ls -la                         # 查看是否已有脚手架文件
-```
-
-先读 `docs/status.md` → `docs/plan.md`，确认用户意图（开始实现 / 修改方案 / 仅更新文档）后再动手。
+- [`README.md`](../README.md)：项目介绍、截图、运行交付、开发与常见问题
+- [`AGENTS.md`](../AGENTS.md)：协作约定与工程边界
+- [`plan.md`](plan.md)：规划与完成情况
+- [`architecture.md`](architecture.md)：架构、分层、IPC、自由拖拽、采样提醒、打包
+- [`database.md`](database.md)：数据库设计、表结构、迁移与持久化
+- [`test-plan.md`](test-plan.md)：测试分层、冒烟记录、Windows 人工验收清单
+- `docs/screenshots/`：pet-idle / pet-dialogue / pet-hover / dashboard-desktop / dashboard-narrow / settings-desktop / settings-narrow
