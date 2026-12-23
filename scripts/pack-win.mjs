@@ -15,6 +15,8 @@ import {
 import { get } from 'node:https';
 import { join } from 'node:path';
 
+import * as ResEdit from 'resedit';
+
 import { createZipFromDirectory } from './zip-writer.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -205,6 +207,28 @@ function writeUsageGuide(bundleDir) {
   writeFileSync(join(bundleDir, '使用说明.txt'), content, 'utf8');
 }
 
+function applyExecutableIcon(exePath, iconPath) {
+  const exe = ResEdit.NtExecutable.from(readFileSync(exePath), { ignoreCert: true });
+  const resource = ResEdit.NtExecutableResource.from(exe);
+  const iconGroups = ResEdit.Resource.IconGroupEntry.fromEntries(resource.entries);
+  if (iconGroups.length === 0) {
+    throw new Error('Electron 可执行文件中未找到图标资源组');
+  }
+  const iconFile = ResEdit.Data.IconFile.from(readFileSync(iconPath));
+  const icons = iconFile.icons.map((item) => item.data);
+  for (const group of iconGroups) {
+    ResEdit.Resource.IconGroupEntry.replaceIconsForResource(
+      resource.entries,
+      group.id,
+      group.lang,
+      icons,
+    );
+  }
+  resource.outputResource(exe);
+  writeFileSync(exePath, Buffer.from(exe.generate()));
+  log(`已写入可执行文件图标：${exePath}`);
+}
+
 function assembleBundle(electronRoot, rootPackage, electronVersion) {
   const versionFile = join(BUNDLE_DIR, 'version');
   const runtimeReady =
@@ -229,6 +253,8 @@ function assembleBundle(electronRoot, rootPackage, electronVersion) {
   } else {
     log('复用已组装的 Electron 运行时，仅更新应用资源');
   }
+
+  applyExecutableIcon(join(BUNDLE_DIR, `${APP_NAME}.exe`), join(ROOT, 'resources', 'icon.ico'));
 
   const appDir = join(BUNDLE_DIR, 'resources', 'app');
   mkdirSync(appDir, { recursive: true });

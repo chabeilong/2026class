@@ -1,25 +1,27 @@
 # 喵时 · 测试计划与验证清单
 
-> 最后更新：2026-12-23
+> 最后更新：2026-12-24
 
 ## 1. 自动化测试分层
 
 当前共 **18 个测试文件、103 条测试**，由 `npm run test` 执行：
 
-| 层级           | 文件                                                                                                                                                                                 | 内容                                                                                                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 纯逻辑单测     | `stats.test.ts`、`tracker-core.test.ts`、`reminder-core.test.ts`、`schemas.test.ts`、`format.test.ts`、`dialogues.test.ts`、`drag.test.ts`、`pet-drag.test.ts`、`timer-loop.test.ts` | 日期键与周一至周日范围、活跃采样与锁屏/休眠/resume 钳制、跨天切日期、提醒状态机与稍后提醒、Zod 校验边界、时长格式化、台词冷却、自由拖拽坐标（无边界约束/负坐标）                       |
-| 数据层集成     | `db.persistence.test.ts`、`db.repository.test.ts`                                                                                                                                    | 真实 sql.js：迁移幂等、`usage_daily` 原子累加、`reminder_log`、`app_settings`、`window_state` 任意坐标保存恢复、损坏库 `.bak` 备份与重建                                               |
-| 主进程服务集成 | `tracker-service.test.ts`、`boundaries.test.ts`、`tray-template.test.ts`                                                                                                             | 注入假 `powerMonitor` 与假时钟模拟 45 分钟提醒、空闲/锁屏/休眠不计时、跨午夜新日期；目录分层边界守卫；托盘菜单顺序/文案/动作（含重置位置）                                             |
-| 组件与界面     | `ui.pet.test.tsx`、`ui.dashboard.test.tsx`、`ui.settings.test.tsx`、`preview-bridge.test.ts`                                                                                         | 小猫悬停信息、单击台词、双击打开统计、**300ms 间隔双击回归**、自由拖拽、提醒气泡按钮；统计四卡/图表历史/暂停空状态/返回；设置滑杆开关/保存/恢复默认/返回；预览导航栈（设置→统计→小猫） |
-| 浏览器视觉走查 | `docs/screenshots/`                                                                                                                                                                  | playwright-cli 驱动 Chromium 打开三视图，覆盖 1280×900 桌面、640×1000 窄窗、340×400 宠物窗，截取待机/点击台词/悬停/统计/设置并检查控制台无错误                                         |
+| 层级           | 文件                                                                                                                                                                                 | 内容                                                                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 纯逻辑单测     | `stats.test.ts`、`tracker-core.test.ts`、`reminder-core.test.ts`、`schemas.test.ts`、`format.test.ts`、`dialogues.test.ts`、`drag.test.ts`、`pet-drag.test.ts`、`timer-loop.test.ts` | 日期键与周一至周日范围、活跃采样与锁屏/休眠/resume 钳制、跨天切日期、提醒状态机与稍后提醒、Zod 校验边界、时长格式化、台词冷却、自由拖拽坐标（无边界约束/负坐标）                                                                             |
+| 数据层集成     | `db.persistence.test.ts`、`db.repository.test.ts`                                                                                                                                    | 真实 sql.js：迁移幂等、`usage_daily` 原子累加、`reminder_log`、`app_settings`、`window_state` 任意坐标保存恢复、损坏库 `.bak` 备份与重建                                                                                                     |
+| 主进程服务集成 | `tracker-service.test.ts`、`boundaries.test.ts`、`tray-template.test.ts`                                                                                                             | 注入假 `powerMonitor` 与假时钟模拟 45 分钟提醒、空闲/锁屏/休眠不计时、跨午夜新日期；目录分层边界守卫；托盘菜单顺序/文案/动作（含重置位置）                                                                                                   |
+| 组件与界面     | `ui.pet.test.tsx`、`ui.dashboard.test.tsx`、`ui.settings.test.tsx`、`preview-bridge.test.ts`                                                                                         | 小猫悬停信息、单击台词、双击打开统计、**300ms 间隔双击回归**、自由拖拽、提醒气泡按钮；统计四卡/图表历史/暂停空状态/返回；设置滑杆开关/保存/恢复默认/返回；预览导航栈（设置→统计→小猫）                                                       |
+| 浏览器视觉走查 | `docs/screenshots/`                                                                                                                                                                  | playwright-cli 驱动 Chromium 打开三视图，覆盖 1280×900 桌面、640×1000 窄窗、340×400 宠物窗，截取待机/点击台词/悬停/统计/设置并检查控制台无错误                                                                                               |
+| 端到端自动化   | `e2e/app.e2e.mjs`（`npm run test:e2e`）                                                                                                                                              | playwright-core 驱动 Electron 真实启动（隔离 `--user-data-dir`）：小猫悬浮窗出现 → 单击小猫出现台词气泡 → 双击打开统计面板并检查四卡 → 打开设置切换提醒声音并保存 → 返回后统计仍在 → 再返回后小猫仍在 → 关闭应用后校验 sqlite 表结构与保存值 |
 
-门禁：`npm run verify` 依次执行 `lint` → `format:check` → `typecheck` → `test` → `build`，2026-12-23 全部通过。
+门禁：`npm run verify` 依次执行 `lint` → `format:check` → `typecheck` → `test` → `build`，2026-12-24 全部通过。
+`npm run test:e2e` 独立执行（先 `npm run build`），不并入 `verify`，避免无图形环境失败；`npm run verify:full` 将两者串起来（verify + E2E），用于发版/交付前的完整验证。2026-12-24 在本机 WSLg + Linux Electron 通过（需先准备 Electron 运行时及系统库）。E2E 流程对应 `docs/classmate-trial.md` 的主要人工步骤，减少手工遗漏。
 
 ## 2. 便携打包流程
 
 ```bash
-npm run pack:win                    # 构建 + 生成图标 + 复用/下载 Electron win32-x64 + 组装 + 压缩
+npm run pack:win                    # 构建 + 生成图标 + 复用/下载 Electron win32-x64 + 组装 + 写入 exe 图标 + 压缩
 npm run pack:win -- --skip-build    # 复用已有 out/ 重新组装与压缩
 node scripts/gen-icons.mjs          # 仅重新生成图标资源
 ```
@@ -34,12 +36,25 @@ node scripts/gen-icons.mjs          # 仅重新生成图标资源
 
 - 目标平台 `win32-x64`，Electron 版本跟随 `node_modules/electron`（当前 45.8.2），下载缓存位于 `release/.cache/`
 - 运行时依赖仅保留 `sql.js`（`package.json` + `dist/sql-wasm.js` + `dist/sql-wasm.wasm`）与 `zod`；无原生模块、无外部 CDN、无运行时下载
+- `resedit` 仅作为 devDependency 在打包时把 `resources/icon.ico` 写入 `MiaoTime.exe` 图标资源，不进入运行时
 - 资源用 `__dirname`/`app.getAppPath()`/`process.resourcesPath` 相对定位；数据写 `app.getPath('userData')`；不写死路径/盘符/用户名
 - 图标由 `scripts/gen-icons.mjs` 纯 Node 生成：`resources/tray.png`、`icon.png`、`icon.ico`
 - 已存在便携目录时复用 Electron 运行时、仅替换 `resources/app`（避免大批量删除已存在文件）
 - 测试参数：`--user-data-dir=<路径>` 指定数据目录；`--smoke-test` 启动完成后 2 秒自动退出
 
-## 3. 异机模拟冒烟记录（2026-12-23）
+## 3. 异机模拟冒烟记录
+
+### 2026-12-24（写入 exe 图标后的新包）
+
+| 检查项                                      | 结果                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 新 zip 完整性（Python `zipfile.testzip()`） | 通过；681 个文件，168.6 MiB；SHA256 `423a6a4037fba20546e8a463489b91ebf87c4f1b0ac259d73e2ee4c47e764bd1`  |
+| exe 图标资源                                | resedit 检查 `MiaoTime.exe` 存在图标资源组（id 1 / lang 1033 / 4 个图标，与 `resources/icon.ico` 一致） |
+| Windows 自带解压                            | PowerShell `Expand-Archive` 解压到 `教师电脑 测试\喵时 便携版` 成功                                     |
+| 新 exe 启动冒烟                             | 在中文/空格目录运行 `MiaoTime.exe --smoke-test`，启动后生成 `miao-time.db` 并自动退出                   |
+| 自动化 E2E（WSLg + Linux Electron）         | `npm run test:e2e` 通过：隔离数据目录、单击台词、双击统计、设置保存、两层返回、数据库表与设置值校验     |
+
+### 2026-12-23（首次打包，功能与交互完整冒烟）
 
 | 检查项                                        | 结果                                                                                                                                                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,6 +78,8 @@ node scripts/gen-icons.mjs          # 仅重新生成图标资源
 - [ ] 无需 Node.js / npm / 数据库；断网可正常启动运行；无外部请求
 - [ ] 路径包含中文和空格（如 `教师电脑 测试\喵时 便携版`）时可正常运行
 - [ ] 重复启动只保留一个实例（单实例锁）
+- [ ] 资源管理器/快捷方式中的 `MiaoTime.exe` 文件图标显示为自定义小猫图标
+- [ ] 同学解压试用按 [`classmate-trial.md`](classmate-trial.md) 完成并填写记录
 
 ### 小猫悬浮窗与交互
 
@@ -91,7 +108,8 @@ node scripts/gen-icons.mjs          # 仅重新生成图标资源
 
 ## 5. 每次改动后的回归步骤
 
-1. `npm run verify` 全部通过
-2. `npm run pack:win` 重新生成 `release/MiaoTime-win32-x64/` 与 zip
-3. 按第 3 节在含中文与空格的新目录 + 全新 `--user-data-dir` 重新冒烟
-4. 记录新的 zip SHA256，并在 Windows 上过一遍第 4 节人工清单
+1. `npm run verify:full` 全部通过（依次执行 `verify` 与 `test:e2e`；单独调试时可分开运行）
+2. 单独运行 `npm run test:e2e`（E2E 会先执行 build）确认窗口主流程通过
+3. `npm run pack:win` 重新生成 `release/MiaoTime-win32-x64/` 与 zip
+4. 按第 3 节在含中文与空格的新目录 + 全新 `--user-data-dir` 重新冒烟
+5. 记录新的 zip SHA256，并在 Windows 上过一遍第 4 节人工清单

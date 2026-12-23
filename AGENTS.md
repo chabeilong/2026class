@@ -19,7 +19,9 @@ npm run lint           # 类型感知 ESLint（含目录分层边界规则）
 npm run format:check   # Prettier 校验
 npm run typecheck      # tsc --noEmit：tsconfig.node.json + tsconfig.web.json
 npm run test           # Vitest 全量测试
+npm run test:e2e       # Electron 端到端测试（先 build；需要本机 Electron 运行时与图形桌面）
 npm run verify         # lint + format:check + typecheck + test + build（提交前必须全过）
+npm run verify:full    # verify + test:e2e（发版/交付前完整验证）
 npm run pack:win       # 重新构建并产出 release/MiaoTime-win32-x64/ 与 zip
 node scripts/gen-icons.mjs  # 重新生成 resources/ 图标
 ```
@@ -67,11 +69,12 @@ renderer views/components/hooks → lib/bridge(window.miao) → preload → IPC 
 - 便携目录已存在时脚本复用 Electron 运行时、仅更新 `resources/app`，**不要对整个 `release/MiaoTime-win32-x64` 做 500+ 文件批量删除**（会触发环境安全删除保护）。
 - 任何影响运行时的改动后都要执行 `npm run pack:win`，再按 `docs/test-plan.md` 的异机模拟步骤在含中文/空格目录 + 全新 `--user-data-dir` 做冒烟。
 - 应用内资源路径必须用 `__dirname`/`app.getAppPath()`/`process.resourcesPath` 相对定位，禁止写死 `/home/...`、`/mnt/f/...`、盘符或用户名；运行时只依赖 `sql.js` 与 `zod`（其余渲染依赖已打进 bundle；不要引入原生 Node 模块）。
-- 图标由 `scripts/gen-icons.mjs` 生成到 `resources/`；启动参数 `--smoke-test` 会在启动 2 秒后自动退出，供冒烟脚本使用。
+- 图标由 `scripts/gen-icons.mjs` 生成到 `resources/`；打包脚本使用 devDependency `resedit` 把 `resources/icon.ico` 写入 `MiaoTime.exe` 文件图标（不进入运行时）；启动参数 `--smoke-test` 会在启动 2 秒后自动退出，供冒烟脚本使用。
 
 ## 测试与视觉走查约定
 
 - 测试文件放 `tests/*.test.ts(x)`；UI 组件测试使用 `// @vitest-environment jsdom` 与 `tests/helpers/` 中的 mock bridge / DOM mocks；新增逻辑优先补可注入时钟的纯函数。
+- Electron 端到端测试在 `e2e/app.e2e.mjs`（playwright-core 驱动真实窗口），通过 `npm run test:e2e` 执行；发版/交付前跑 `npm run verify:full`（verify + E2E）一次完整验证，覆盖启动、单击台词、双击统计、设置修改保存、返回层级与数据库校验。
 - 浏览器视觉走查使用 `playwright-cli`（渲染层预览 `npm run dev:renderer`），结果截图放 `docs/screenshots/`；发现空白/布局问题先修复再交付。
 - 修改后必须跑通 `npm run verify`；提交前确认 `git status` 只包含预期源码/文档/资源，不含 `out/`、`release/`、临时日志。
 

@@ -1,7 +1,7 @@
-# 跨电脑同步与今日收尾交接
+# 跨电脑同步与收尾交接
 
-> 日期：2026-12-23  
-> 用途：换到另一台电脑继续做项目时，快速同步今日进度与恢复上下文。文档随 Git 提交同步；`node_modules/`、`out/`、`release/` 不提交，需要在新电脑重新安装/构建。
+> 最后更新：2026-12-24  
+> 用途：换到另一台电脑继续做项目时，快速同步进度与恢复上下文。文档随 Git 提交同步；`node_modules/`、`out/`、`release/` 不提交，需要在新电脑重新安装/构建。
 
 ## 1. 另一台电脑如何同步本项目
 
@@ -38,24 +38,30 @@ git reset --hard origin/project   # 确认本地没有未提交改动后再执�
 
 ```bash
 npm install
-npm run verify          # 确认 lint / format / typecheck / 103 条测试 / build 全部通过
+npm run verify          # lint / format:check / typecheck / 103 条测试 / build
+npm run test:e2e        # Electron 端到端测试（需 Electron 运行时与图形桌面）
+npm run verify:full     # 发版/交付前完整验证（verify + E2E）
 npm run dev:renderer    # 浏览器预览 http://localhost:5174/#/pet
 npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不随 Git 同步）
 ```
 
+> 说明：`npm run test:e2e` 会先 build 再启动 Electron；Linux/WSL 下需要 WSLg/Xvfb 等图形桌面及 Electron 系统库（`libnspr4`/`libnss3`/`libasound2` 等），Windows 桌面上直接运行无需额外处理。  
 > 如果只是需要运行成品：把原来的 `release/MiaoTime-win32-x64.zip` 或整个 `release/MiaoTime-win32-x64/` 文件夹用网盘/U 盘复制过去即可；在另一台电脑重新构建则需联网下载 Electron win32-x64 预编译包（脚本自动缓存到 `release/.cache/`）。
 
 ## 2. 新电脑阅读文档顺序
 
 1. `docs/status.md`：当前现状、验证结果、交付产物、已知限制
-2. `docs/handoff.md`（本文件）：今日收尾快照与同步步骤
-3. `docs/plan.md`：规划与完成情况、关键变更记录
-4. `docs/architecture.md`：架构选型、程序分层、IPC、自由拖拽、采样提醒、打包架构
-5. `docs/database.md`：数据库表结构、迁移、持久化与损坏恢复
-6. `docs/test-plan.md`：测试分层、异机冒烟记录、Windows 人工验收清单
-7. `README.md` / `AGENTS.md`：运行说明、协作约定与硬性边界
+2. `docs/assignment-checklist.md`：四张要求图核对、核心/延伸功能分类、交付四样与考试七题索引
+3. `docs/handoff.md`（本文件）：本次会话记录与同步步骤
+4. `docs/plan.md`：规划与完成情况、关键变更记录
+5. `docs/architecture.md`：架构选型、程序分层、IPC、自由拖拽、采样提醒、打包架构
+6. `docs/database.md`：数据库表结构、迁移、持久化与损坏恢复
+7. `docs/test-plan.md`：测试分层、异机冒烟记录、Windows 人工验收清单
+8. `docs/classmate-trial.md`：同学解压试用说明与记录模板
+9. `README.md` / `AGENTS.md`：运行说明、协作约定与硬性边界
+10. `miao-time.sql` / `考试.md`：数据库 SQL 导出与大作业七题回答
 
-## 3. 今日（2026-12-23）完成与排障记录
+## 3. 2026-12-23 完成与排障记录
 
 - 完成全部 8 个任务：脚手架与门禁、shared 逻辑与 sql.js 数据库、主进程服务、小猫 UI、统计/设置界面、测试与视觉走查、win32 便携打包、文档与 Git 提交
 - 最新代码提交：`217d72d feat: 完成喵时桌面宠物应用、测试、文档与 win32 便携打包`（后续本文件与索引会再新增一个 docs 提交）
@@ -64,22 +70,90 @@ npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不
   2. **双击小猫失效修复**：原单击延迟 240ms 小于真实双击间隔，导致二次点击被当新单击；改为双击窗口 `500ms`、单击延迟 `520ms`，并加 300ms 间隔回归测试
   3. **统计面板空白兜底**：`index.html` 内置加载占位与加载失败提示；新增 `AppErrorBoundary`；统计/设置窗口仅在 `ready-to-show` 后显示；加载中重复触发不再提前 `show()`；`did-fail-load` 自动重试一次并记录日志
   4. **打包脚本增强**：复用已组装的 Electron 运行时，仅更新 `resources/app`；支持 `--user-data-dir=` 与 `--smoke-test` 参数；纯 Node ZIP 写入器支持中文文件名
-- 最终验证：`npm run verify` 通过；18 个测试文件、103 条测试；浏览器视觉走查截图在 `docs/screenshots/`
-- 最新打包产物（保存在原开发机 `release/`，不随 Git 提交）：
+- 当时验证：`npm run verify` 通过；18 个测试文件、103 条测试；浏览器视觉走查截图在 `docs/screenshots/`
+- 当时打包产物（原开发机 `release/` 的历史记录，不随 Git 提交）：
   - `release/MiaoTime-win32-x64/MiaoTime.exe`
   - `release/MiaoTime-win32-x64.zip`（681 个文件，168.7 MiB）
   - SHA256：`6208130b8c6334a37fccca715c29aa7a23d3a59dfcff6a86af544fe4088e8fb3`
 
+## 3.1 2026-12-24 会话记录（家里电脑）
+
+### 完成与新增
+
+1. **自动化 E2E**：`e2e/app.e2e.mjs`（playwright-core 驱动真实 Electron 窗口），`npm run test:e2e`；新增 `npm run verify:full`（`verify` + `test:e2e`）。流程：隔离 `--user-data-dir` 启动 → 小猫悬浮窗 → 单击出现台词气泡 → 双击打开统计四卡 → 设置修改提醒声音并保存 → 设置返回后统计仍打开 → 统计返回后小猫仍打开 → 关闭应用后 sqlite 校验（5 张表、保存值、迁移版本）。2026-12-24 在本机 WSLg + Linux Electron 通过。
+2. **exe 文件图标**：安装 devDependency `resedit`，`scripts/pack-win.mjs` 增加 `applyExecutableIcon` 把 `resources/icon.ico` 写入 `MiaoTime.exe` 图标资源（id 1 / lang 1033 / 4 个图标）；重新打包并验证。
+3. **数据库导出**：根目录 `miao-time.sql`（5 张表建表 + 索引 + 演示数据，SQLite 语法）；sql.js 空库执行验证通过（5 表、7 条 `usage_daily`、28 条 `reminder_log`、`reminder_count` 与 `shown` 一致、索引与 `schema_migrations` version 1 正常）。
+4. **考试回答**：根目录 `考试.md`（按第五张图七题逐条回答，无额外学习心得）；`README.md` 补充 SQL 还原、无 `.env`/无演示账号、第一次试用入口。
+5. **文档**：新增 `docs/classmate-trial.md`（同学解压试用说明与记录模板，实际记录待填写）、`docs/assignment-checklist.md`（四张要求图核对、核心/延伸功能分类、交付四样、规则边界与待办）；更新 `README.md`、`AGENTS.md`、`docs/status.md`、`docs/test-plan.md`、`docs/architecture.md`、`docs/plan.md`；清理工作区文档中的个人邮箱。
+6. **桌面成品同步（家里电脑）**：最新便携版已覆盖到 `C:\Users\DELL\Desktop\喵时\`（681 个文件），桌面 `MiaoTime.exe` SHA256 与 `release/MiaoTime-win32-x64/MiaoTime.exe` 一致：`8d062bef7b863862690d73d7db74d834dd4b67a080ae4f7034a7654627584ea2`。当前用户关闭运行中的旧版后已完成覆盖。
+
+### 最新打包产物（2026-12-24，写入 exe 图标后）
+
+- `release/MiaoTime-win32-x64/`（免安装绿色目录）
+- `release/MiaoTime-win32-x64.zip`（681 个文件，168.6 MiB）
+- SHA256：`423a6a4037fba20546e8a463489b91ebf87c4f1b0ac259d73e2ee4c47e764bd1`
+- 冒烟：Python `zipfile.testzip()` 通过；Windows `Expand-Archive` 解压到 `教师电脑 测试\喵时 便携版` 成功；新 exe 在中文/空格数据目录运行 `--smoke-test` 后生成 `miao-time.db`；resedit 校验 exe 图标资源存在。
+
+### 本机环境与依赖（家里电脑）
+
+- 仓库路径：`/home/chabeilong/work/project`（无系统 node/npm）
+- 本次使用的 Node：`/home/chabeilong/.workbuddy/binaries/node/versions/24.14.0/bin`（临时工具路径，若换会话/换机器需确认是否仍可用）
+- 安装依赖使用 npmmirror 源（npm 官方源很慢）；`node_modules/electron/dist/electron`（Electron 45.8.2 Linux 版）已下载
+- Linux Electron 缺少 `libnspr4`、`libnss3`、`libasound2` 等系统库；本次在 `/tmp/miao-e2e-libs/root/usr/lib/x86_64-linux-gnu` 临时解压 `.deb` 补齐，运行 E2E 需带：
+  `LD_LIBRARY_PATH=/tmp/miao-e2e-libs/root/usr/lib/x86_64-linux-gnu:/tmp/miao-e2e-libs/root/usr/lib/x86_64-linux-gnu/nss`
+  并使用 `DISPLAY=:0`（WSLg）；脚本在 Linux 自动加 `--no-sandbox`。`/tmp` 重启后可能清空，需要时重新准备。
+- 依赖变更：devDependencies 新增 `playwright-core@^1.66.1`（E2E）与 `resedit@^3.1.1`（写入 exe 图标）；打包运行时仍只依赖 `sql.js` 与 `zod`。
+- 开发注意：工具启动的 Windows 子进程可能带进程级 `ELECTRON_RUN_AS_NODE=1`，冒烟时在 PowerShell 中清除；正常双击不受影响。
+
+### 2026-12-24 未提交改动（Git）
+
+用户说明代码还没跑完，等通知后再提交；截至本记录尚未提交，未修改任何 Git 历史与 config。当前 `git status --short`：
+
+```text
+ M AGENTS.md
+ M README.md
+ M docs/architecture.md
+ M docs/handoff.md
+ M docs/plan.md
+ M docs/status.md
+ M docs/test-plan.md
+ M package-lock.json
+ M package.json
+ M scripts/pack-win.mjs
+?? docs/assignment-checklist.md
+?? docs/classmate-trial.md
+?? e2e/
+?? miao-time.sql
+?? 考试.md
+```
+
+提交时建议：
+
+```bash
+git -c user.name="<你的名字>" -c user.email="<提交邮箱>" add -A
+git -c user.name="<你的名字>" -c user.email="<提交邮箱>" commit -m "feat: 补充 E2E、exe 图标、SQL 导出与交付文档"
+```
+
+- 确认不要把 `node_modules/`、`out/`、`release/`、`.eslintcache`、`.codebuddy/` 加入提交（已在 `.gitignore`）。
+- 提交给老师时压缩包保留 `.git`，但不要包含 `node_modules`/`out`/`release`/`.codebuddy`。
+- **历史作者邮箱风险**：现有 5 条历史提交的作者邮箱为个人邮箱（历史里可能还保留旧版文档中的个人邮箱）。老师要求“Git 历史里也别留下个人联系方式”；如需清除，需在提交/推送前重写历史并强制推送 `project` 分支（需本人确认后操作，未擅自处理）。
+
 ## 4. 当前环境与重要约定
 
 - 原开发机项目路径：`/home/student/work/project`（软链到 `/mnt/f/21QianYuanYuan/project`，Windows 路径 `F:\21QianYuanYuan\project`）
-- 原开发机运行成品：`F:\21QianYuanYuan\project\release\MiaoTime-win32-x64\MiaoTime.exe`（无桌面快捷方式，退出后重新双击 exe 打开）
-- 数据目录（与项目代码分离）：`%APPDATA%\miao-time\miao-time.db`
-- Git 提交身份不在 config 中修改；提交用 `git -c user.name="chabeilong" -c user.email="chabeilong@users.noreply.github.com" commit -m "..."`
+- 原开发机运行成品：`F:\21QianYuanYuan\project\release\MiaoTime-win32-x64\MiaoTime.exe`
+- 家里电脑项目路径：`/home/chabeilong/work/project`；运行成品：`C:\Users\DELL\Desktop\喵时\MiaoTime.exe`（`C:\Users\DELL\Desktop\喵时\` 共 681 个文件）
+- 数据目录（与项目代码分离）：`%APPDATA%\miao-time\miao-time.db`（原开发机用户 `Student`，家里电脑用户 `DELL`）
+- Git 提交身份不在 config 中修改；提交用单次 `git -c user.name=... -c user.email=... commit -m "..."`（不在仓库文档中记录个人邮箱）
 - 推送远程：`cd <项目目录> && git push`（远程分支 `project`，HTTPS 推送需 GitHub 用户名 + Personal Access Token）
 - 不修改旧项目 `/home/student/work/PokerPlayground`；不修改 git config
-- `release/`、`out/`、`node_modules/`、`.codebuddy/` 等不提交 Git；`.codebuddy/` 仅为本地工具数据，不要删除该目录，也不要依赖它同步进度（进度以 `docs/` 为准）
+- `release/`、`out/`、`node_modules/`、`.eslintcache`、`.codebuddy/` 等不提交 Git；`.codebuddy/` 仅为本地工具数据，不要删除该目录，也不要依赖它同步进度（进度以 `docs/` 为准）
 
-## 5. 还需人工确认的事项
+## 5. 还需完成 / 人工确认的事项
 
-按 `docs/test-plan.md` 第 4 节在真实 Windows 桌面确认：锁屏/休眠不补计、系统通知、开机自启、提醒声音、多显示器负坐标自由拖拽等系统级体验。代码与自动化验证层面已完成。
+- **Git 提交**：等用户通知后提交 2026-12-24 改动；提交前跑 `npm run verify:full`（需图形环境；否则分别跑 `npm run verify` 与 `npm run test:e2e`）。
+- **Git 历史作者邮箱**：决定是否重写历史去除个人邮箱后推送（老师交付要求）。
+- **最终 Review**：用户计划最后自行换模型/新会话 Review，目前尚未做。
+- **同学解压试用**：按 `docs/classmate-trial.md` 把最新 zip 发给同学试用并填写记录（尚未记录）。
+- **Windows 真机人工清单**：按 `docs/test-plan.md` 第 4 节确认锁屏/休眠不补计、系统通知、开机自启、提醒声音、多显示器负坐标自由拖拽、exe 图标等；并可在 Windows 真机跑一次 `npm run test:e2e` 留记录（目前仅 WSLg + Linux Electron 通过）。
+- **可选扩展（明确暂不做）**：按应用统计使用时长（migration v2）、统计历史详情/每日目标/成就、安装器/桌面快捷方式——用户因时间原因决定本轮不做。

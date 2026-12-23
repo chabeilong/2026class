@@ -58,6 +58,8 @@
 - **空白兜底**：`index.html` 加载占位与资源失败提示、`AppErrorBoundary` 渲染错误提示、统计/设置窗口仅在 `ready-to-show` 后显示、加载中重复打开不提前 show、`did-fail-load` 自动重试一次
 - **打包脚本增量更新**：已存在便携目录时复用 Electron 运行时，仅更新 `resources/app`，避免大批量删除已有文件
 - **启动参数**：`--user-data-dir=<路径>` 隔离数据目录；`--smoke-test` 启动后自动退出用于冒烟
+- **自动化 E2E 测试**：`e2e/app.e2e.mjs` 用 playwright-core 启动真实 Electron 窗口（`npm run test:e2e`），覆盖启动、单击台词、双击统计、设置修改保存、逐级返回与数据库校验
+- **exe 文件图标**：打包脚本用 devDependency `resedit` 将 `resources/icon.ico` 写入 `MiaoTime.exe`，不再使用 Electron 默认文件图标
 
 ## 6. 约束落实情况
 

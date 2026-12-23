@@ -45,11 +45,24 @@
 
 数据保存在当前 Windows 用户的数据目录 `%APPDATA%\miao-time\miao-time.db`。
 
+## 数据库导出（SQL 文件）
+
+项目使用 SQLite（sql.js WASM）单文件数据库。项目根目录的 [`miao-time.sql`](miao-time.sql) 是数据库导出文件，包含全部建表语句（5 张表与索引）和一份虚构的演示数据，可以在空的 SQLite 数据库中直接还原：
+
+- **DB Browser for SQLite**：新建数据库 → 工具 → 执行 SQL → 选择 `miao-time.sql` → 执行，即可看到表结构与演示数据。
+- **命令行（sqlite3）**：`sqlite3 demo.db < miao-time.sql`。
+- 也可以在项目里通过 `node_modules/sql.js` 执行该文件（与应用运行时使用同一个 SQLite 引擎）。
+
+说明：本项目是纯本地桌面应用，**没有服务端和 `.env` 环境配置**；提醒间隔、空闲阈值等配置保存在数据库 `app_settings` 表中，可在应用内设置页修改。程序不需要登录，没有演示账号与密码。
+
+**第一次试用**：双击 `MiaoTime.exe`（或开发时运行 `npm run dev:renderer` 在浏览器预览界面）→ 单击小猫看台词 → 双击小猫打开统计面板 → 点右上角设置修改提醒间隔/宠物大小 → 右键 Windows 托盘图标查看托盘菜单。
+
 ## 开发环境
 
 - Node.js（已验证 v24）、npm
 - 开发与打包脚本在 WSL / Linux 下可直接执行；真实桌面效果需在 Windows 上运行打包后的 exe 验证
 - 无原生模块依赖，不需要 MySQL 或额外数据库服务
+- 运行 `npm run test:e2e` 需要本机 Electron 运行时（`npm install` 自动下载）和图形桌面；WSL/无桌面 Linux 需准备 WSLg/Xvfb 与 Electron 所需系统库
 
 ```bash
 npm install                      # 安装依赖
@@ -68,8 +81,12 @@ npm run lint          # ESLint 类型感知检查（含分层边界规则）
 npm run format:check  # Prettier 校验
 npm run typecheck     # tsc --noEmit（node + web 两套配置）
 npm run test          # Vitest 单测 / 集成 / 组件测试
+npm run test:e2e      # Electron 端到端测试（真实窗口流程，需本机 Electron 运行时与图形桌面）
 npm run verify        # 以上全部 + build，顺序执行
+npm run verify:full   # verify + test:e2e（发版/交付前完整验证）
 ```
+
+`verify` 不包含 E2E（无图形桌面/CI 环境无法启动 Electron）；`verify:full` 会先跑 `verify` 再跑 `test:e2e`，发版或交付前执行它。
 
 ## 项目结构
 
@@ -101,30 +118,35 @@ scripts/
 └── zip-writer.mjs        # 纯 Node ZIP 写入器（支持中文文件名）
 resources/                # 生成的 tray.png / icon.png / icon.ico
 tests/                    # Vitest 测试（纯逻辑、数据层、服务、UI、边界守卫）
-docs/                     # 项目文档与视觉走查截图
+e2e/                      # Electron 端到端测试（playwright-core 驱动真实窗口）
+docs/                     # 项目文档、试用记录与视觉走查截图
 ```
 
 ## 技术栈
 
-| 层次       | 选型                                                                                               |
-| ---------- | -------------------------------------------------------------------------------------------------- |
-| 桌面框架   | Electron 45.8.2（Main / Preload / Renderer，sandbox + contextIsolation）                           |
-| 语言与构建 | TypeScript 5（strict、noUncheckedIndexedAccess、禁止 any）、electron-vite 5、Vite 5                |
-| 渲染层     | React 19、Tailwind CSS 3.4.17、Radix Slider/Switch、lucide-react、recharts                         |
-| 校验       | Zod                                                                                                |
-| 数据库     | sql.js（SQLite WASM，无原生模块），Repository + 幂等迁移 + 原子落盘                                |
-| 测试与规范 | Vitest、@testing-library/react、类型感知 ESLint 9、Prettier                                        |
-| 打包       | 自研 `scripts/pack-win.mjs`（复用本地 Electron 版本对应的 win32-x64 预编译包）+ 纯 Node ZIP 写入器 |
+| 层次       | 选型                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------- |
+| 桌面框架   | Electron 45.8.2（Main / Preload / Renderer，sandbox + contextIsolation）                                        |
+| 语言与构建 | TypeScript 5（strict、noUncheckedIndexedAccess、禁止 any）、electron-vite 5、Vite 5                             |
+| 渲染层     | React 19、Tailwind CSS 3.4.17、Radix Slider/Switch、lucide-react、recharts                                      |
+| 校验       | Zod                                                                                                             |
+| 数据库     | sql.js（SQLite WASM，无原生模块），Repository + 幂等迁移 + 原子落盘                                             |
+| 测试与规范 | Vitest、@testing-library/react、playwright-core（Electron E2E）、类型感知 ESLint 9、Prettier                    |
+| 打包       | 自研 `scripts/pack-win.mjs`（复用本地 Electron win32-x64 预编译包）+ resedit 写入 exe 图标 + 纯 Node ZIP 写入器 |
 
 ## 文档索引
 
 - [`docs/status.md`](docs/status.md)：项目现状快照（新会话先读）
-- [`docs/handoff.md`](docs/handoff.md)：跨电脑同步步骤与今日收尾交接
+- [`docs/assignment-checklist.md`](docs/assignment-checklist.md)：四张要求图核对、核心/延伸功能分类、交付四样与待办
+- [`docs/handoff.md`](docs/handoff.md)：跨电脑同步步骤与会话交接记录
 - [`docs/plan.md`](docs/plan.md)：项目规划、里程碑与最终完成情况
 - [`docs/architecture.md`](docs/architecture.md)：架构选型、程序分层、IPC、自由拖拽、采样提醒、打包设计
 - [`docs/database.md`](docs/database.md)：数据库设计、表结构、迁移与持久化策略
 - [`docs/test-plan.md`](docs/test-plan.md)：自动化测试分层、异机冒烟记录、Windows 人工验收清单
 - [`AGENTS.md`](AGENTS.md)：协作与工程约定（给后续 AI/贡献者）
+- [`docs/classmate-trial.md`](docs/classmate-trial.md)：同学解压试用说明与记录模板
+- [`miao-time.sql`](miao-time.sql)：数据库建表语句与演示数据（SQLite SQL）
+- [`考试.md`](考试.md)：大作业考试第 1–7 题回答
 
 ## 常见问题
 
@@ -134,3 +156,4 @@ docs/                     # 项目文档与视觉走查截图
 - **换电脑怎么用？** 复制 `release/MiaoTime-win32-x64.zip` 或整个 `MiaoTime-win32-x64` 文件夹到目标 Windows 10/11 x64 电脑，完整解压后双击 `MiaoTime.exe`；无需安装 Node.js，完全离线。
 - **如何清空统计？** 退出喵时后删除 `%APPDATA%\miao-time\miao-time.db`，重新启动会生成空数据库。
 - **开发机环境提示**：WSL 中通过工具启动的 Windows 子进程可能带进程级 `ELECTRON_RUN_AS_NODE=1`，会让 Electron 以 Node 模式运行；这只影响开发工具链启动，未写入用户/系统环境变量，正常双击不受影响。冒烟测试时可在 PowerShell 中先清除该变量。
+- **IDE 里 `.eslintcache` 只有一行、颜色也不同？** 它是 `eslint . --cache` 自动生成的单行 JSON 缓存，已由 `.gitignore` 忽略、不会提交；显示颜色只是编辑器图标主题/文件关联差异，可安全删除，下次运行 lint 会重新生成。

@@ -178,6 +178,7 @@ npm run pack:win
   → 下载/复用 release/.cache/electron-v<版本>-win32-x64.zip
   → 解压 → 组装 release/MiaoTime-win32-x64/
        MiaoTime.exe（重命名自 electron.exe）
+  → resedit 将 resources/icon.ico 写入 MiaoTime.exe 图标资源（devDependency，仅打包期使用）
        resources/app/
          package.json（最小启动清单）
          out/（三进程构建产物）
@@ -192,13 +193,14 @@ npm run pack:win
 - 运行时无原生模块、无外部 CDN、无网络下载；Electron 运行时复用已组装版本，重建时只更新 `resources/app`（避免大批量删除已有目录）
 - 资源与数据路径：`__dirname` 相对定位 preload/renderer；`app.getAppPath()` 定位图标与 `node_modules/sql.js`；数据写 `app.getPath('userData')`；无写死路径/用户名/盘符
 - 兼容中文用户名与含空格/中文路径；zip 使用 UTF-8 文件名标志，Windows 自带解压与 `Expand-Archive` 均可正常解压
+- 端到端测试 `e2e/app.e2e.mjs` 使用 playwright-core 驱动真实 Electron 窗口（`npm run test:e2e`）：启动、单击台词、双击统计、设置保存、逐级返回、关闭后校验 sqlite；`playwright-core` 与 `resedit` 均为 devDependency，不进入运行时
 
 ## 9. 五要素落地位置
 
-| 工程要素      | 代码位置                                                        | 文档位置                       |
-| ------------- | --------------------------------------------------------------- | ------------------------------ |
-| 架构选型      | Electron 三进程实现、IPC 契约、窗口模型                         | 本文第 1–4 节                  |
-| 数据库设计    | `src/main/db/*`、`src/shared/types.ts`                          | [`database.md`](database.md)   |
-| 程序分层      | 上述目录结构 + ESLint 边界规则 + `tests/boundaries.test.ts`     | 本文第 3 节、`AGENTS.md`       |
-| Lint 静态检查 | `eslint.config.mjs`、`.prettierrc`、`tsconfig.*`、`verify` 脚本 | 本文、README、`AGENTS.md`      |
-| 自动化测试    | `tests/` 全部测试 + Playwright 视觉走查                         | [`test-plan.md`](test-plan.md) |
+| 工程要素      | 代码位置                                                                   | 文档位置                       |
+| ------------- | -------------------------------------------------------------------------- | ------------------------------ |
+| 架构选型      | Electron 三进程实现、IPC 契约、窗口模型                                    | 本文第 1–4 节                  |
+| 数据库设计    | `src/main/db/*`、`src/shared/types.ts`                                     | [`database.md`](database.md)   |
+| 程序分层      | 上述目录结构 + ESLint 边界规则 + `tests/boundaries.test.ts`                | 本文第 3 节、`AGENTS.md`       |
+| Lint 静态检查 | `eslint.config.mjs`、`.prettierrc`、`tsconfig.*`、`verify` 脚本            | 本文、README、`AGENTS.md`      |
+| 自动化测试    | `tests/` 全部测试 + `e2e/app.e2e.mjs`（Electron E2E）+ Playwright 视觉走查 | [`test-plan.md`](test-plan.md) |
