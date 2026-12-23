@@ -16,19 +16,19 @@
 
 ## 1. 仓库与环境事实（已实测）
 
-| 项 | 事实 |
-|---|---|
-| 项目路径 | `/home/student/work/project` 是软链接，实际路径 `/mnt/f/21QianYuanYuan/project`（F 盘 9p 挂载，构建较慢） |
-| Git 分支 | `main`，已关联上游 `origin/project`（`main...origin/project`） |
-| Git 远程 | `origin = https://github.com/chabeilong/2026class.git`（远程另有 `main`、`master`、`poker-playground`，本项目推在 `project` 分支） |
-| 最近提交 | `7294aad docs: initialize project repository with gitignore and plan`（旧版文档，未包含本次桌面宠物内容） |
-| Git 身份 | `git config user.name/email` 未写入；此前提交使用单次 `-c user.name="chabeilong" -c user.email="chabeilong@users.noreply.github.com"`，不修改 git config |
-| 工作区文件 | `.gitignore`、`docs/status.md`、`docs/plan.md`、`.codebuddy/`（未跟踪） |
-| Node / npm | v24.21.0 / 12.0.2（WSL 内） |
-| WSL 环境 | Ubuntu 26.04.1，WSLg 可用（`DISPLAY=:0`、`WAYLAND_DISPLAY=wayland-0`），npm registry 可达 |
-| Windows 环境 | Windows 10 19044（Win10 21H2），**Windows 侧未安装 node/npm**；可从 WSL 经 `cmd.exe` 调用 Windows 程序 |
-| 缺失工具 | 无 `wine`、`xvfb`、`sqlite3` CLI、Chrome/Chromium |
-| 旧项目参考（只读，不修改） | `/home/student/work/PokerPlayground`（Vite+React+Tailwind 前端 / NestJS+MySQL 后端，工程规范与文档流可借鉴） |
+| 项                         | 事实                                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 项目路径                   | `/home/student/work/project` 是软链接，实际路径 `/mnt/f/21QianYuanYuan/project`（F 盘 9p 挂载，构建较慢）                                     |
+| Git 分支                   | `main`，已关联上游 `origin/project`（`main...origin/project`）                                                                                |
+| Git 远程                   | `origin = https://github.com/chabeilong/2026class.git`（远程另有 `main`、`master`、`poker-playground`，本项目推在 `project` 分支）            |
+| 最近提交                   | `7294aad docs: initialize project repository with gitignore and plan`（旧版文档，未包含本次桌面宠物内容）                                     |
+| Git 身份                   | `git config user.name/email` 未写入；此前提交使用单次 `-c user.name="chabeilong" -c user.email="chabeilong@users.noreply.github.com"`，不修改 git config |
+| 工作区文件                 | `.gitignore`、`docs/status.md`、`docs/plan.md`、`.codebuddy/`（未跟踪）                                                                       |
+| Node / npm                 | v24.21.0 / 12.0.2（WSL 内）                                                                                                                   |
+| WSL 环境                   | Ubuntu 26.04.1，WSLg 可用（`DISPLAY=:0`、`WAYLAND_DISPLAY=wayland-0`），npm registry 可达                                                     |
+| Windows 环境               | Windows 10 19044（Win10 21H2），**Windows 侧未安装 node/npm**；可从 WSL 经 `cmd.exe` 调用 Windows 程序                                        |
+| 缺失工具                   | 无 `wine`、`xvfb`、`sqlite3` CLI、Chrome/Chromium                                                                                             |
+| 旧项目参考（只读，不修改） | `/home/student/work/PokerPlayground`（Vite+React+Tailwind 前端 / NestJS+MySQL 后端，工程规范与文档流可借鉴）                                  |
 
 ---
 
@@ -73,10 +73,10 @@
 
 ## 5. 文档索引
 
-| 文件 | 内容 |
-|---|---|
-| `docs/status.md` | 本文件：项目现状、环境事实、已完成/待办、已定决策 |
-| `docs/plan.md` | 桌面宠物完整方案：架构选型、数据库设计、程序分层、Lint、自动化测试、采样与提醒规则、界面规划、跨电脑打包保证、目录结构与里程碑 |
+| 文件             | 内容                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/status.md` | 本文件：项目现状、环境事实、已完成/待办、已定决策                                                                              |
+| `docs/plan.md`   | 桌面宠物完整方案：架构选型、数据库设计、程序分层、Lint、自动化测试、采样与提醒规则、界面规划、跨电脑打包保证、目录结构与里程碑 |
 
 > 实现开始后应按计划新增：`docs/architecture.md`、`docs/test-plan.md`、`README.md`、`AGENTS.md`、`plans/roadmap.md`。
 

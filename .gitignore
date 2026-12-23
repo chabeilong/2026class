@@ -3,11 +3,13 @@ node_modules/
 .pnp
 .pnp.js
 
-# next.js
+# next.js / electron build outputs
 .next/
 out/
 build/
 dist/
+release/
+.electron-vite/
 
 # testing / coverage
 coverage/

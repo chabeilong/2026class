@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-cream font-sans text-ink antialiased;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(255, 154, 92, 0.14), transparent 28%),
+    radial-gradient(circle at 88% 12%, rgba(111, 199, 184, 0.16), transparent 26%),
+    radial-gradient(#2b2a33 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    22px 22px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+body.pet-window {
+  background: transparent;
+  background-image: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* 确保透明宠物窗不出现滚动条与白色底色 */
+body.pet-window #root {
+  background: transparent;
+}
