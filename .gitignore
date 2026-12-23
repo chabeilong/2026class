@@ -52,3 +52,6 @@ Thumbs.db
 
 # playwright-cli artifacts
 .playwright-cli/
+
+# local tool data
+.codebuddy/

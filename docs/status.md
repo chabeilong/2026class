@@ -1,7 +1,7 @@
 # 喵时 · 项目现状快照
 
 > 最后更新：2026-12-23  
-> 新会话阅读顺序：本文件 → [`plan.md`](plan.md) → [`architecture.md`](architecture.md) / [`database.md`](database.md) / [`test-plan.md`](test-plan.md)  
+> 新会话阅读顺序：本文件 → [`handoff.md`](handoff.md) → [`plan.md`](plan.md) → [`architecture.md`](architecture.md) / [`database.md`](database.md) / [`test-plan.md`](test-plan.md)  
 > 状态：**开发完成，测试与打包验证通过，文档已补齐，已完成 Git 提交**。代码位于 `/home/student/work/project`。
 
 ## 1. 一句话现状
@@ -57,6 +57,7 @@ Windows 桌面宠物「喵时」已完成全部功能、工程门禁、自动化
 
 - [`README.md`](../README.md)：项目介绍、截图、运行交付、开发与常见问题
 - [`AGENTS.md`](../AGENTS.md)：协作约定与工程边界
+- [`handoff.md`](handoff.md)：跨电脑同步步骤与今日收尾交接
 - [`plan.md`](plan.md)：规划与完成情况
 - [`architecture.md`](architecture.md)：架构、分层、IPC、自由拖拽、采样提醒、打包
 - [`database.md`](database.md)：数据库设计、表结构、迁移与持久化

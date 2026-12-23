@@ -77,6 +77,6 @@ renderer views/components/hooks → lib/bridge(window.miao) → preload → IPC 
 
 ## 文档维护
 
-- 新会话恢复顺序：`docs/status.md` → `docs/plan.md` → `docs/architecture.md` / `docs/database.md` / `docs/test-plan.md`。
+- 新会话恢复顺序：`docs/status.md` → `docs/handoff.md` → `docs/plan.md` → `docs/architecture.md` / `docs/database.md` / `docs/test-plan.md`。
 - 每次功能、架构、数据库、打包或交互规则变化，同步更新对应文档与 `docs/status.md` 的状态/已知限制/下一步。
 - 文档中如实区分“已验证”“需 Windows 人工验证”，不要夸大完成度。

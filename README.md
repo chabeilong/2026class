@@ -119,6 +119,7 @@ docs/                     # 项目文档与视觉走查截图
 ## 文档索引
 
 - [`docs/status.md`](docs/status.md)：项目现状快照（新会话先读）
+- [`docs/handoff.md`](docs/handoff.md)：跨电脑同步步骤与今日收尾交接
 - [`docs/plan.md`](docs/plan.md)：项目规划、里程碑与最终完成情况
 - [`docs/architecture.md`](docs/architecture.md)：架构选型、程序分层、IPC、自由拖拽、采样提醒、打包设计
 - [`docs/database.md`](docs/database.md)：数据库设计、表结构、迁移与持久化策略
