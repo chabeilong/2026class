@@ -174,7 +174,7 @@ export function SettingsPanel() {
           </div>
           <SettingSliderRow
             label="离开后重置连续活跃"
-            description="离开电脑（空闲）达到该时长后，连续活跃计时会归零。"
+            description="离开电脑（空闲）达到该时长后，连续活跃计时会归零；关闭应用期间倒计时不暂停，按真实时间继续扣减。"
             valueText={`${Math.round(form.idleResetSeconds / 60)} 分钟`}
             value={form.idleResetSeconds}
             min={IDLE_RESET_SECONDS_MIN}
@@ -214,7 +214,7 @@ export function SettingsPanel() {
           <SettingSwitchRow
             id="setting-launch-at-login"
             label="开机自启"
-            description="登录 Windows 后自动启动喵时（打包版生效）。"
+            description="登录 Windows 后自动启动喵时（默认开启，打包版生效）。"
             checked={form.launchAtLogin}
             onCheckedChange={(checked) => patchForm({ launchAtLogin: checked })}
           />

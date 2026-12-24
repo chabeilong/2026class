@@ -1,6 +1,12 @@
 import { DEFAULT_SETTINGS } from '../../shared/constants';
 import { parseSettings, parseWindowPosition, reminderActionSchema } from '../../shared/schemas';
-import type { ReminderAction, Settings, UsageDay, WindowPosition } from '../../shared/types';
+import type {
+  ReminderAction,
+  RuntimeState,
+  Settings,
+  UsageDay,
+  WindowPosition,
+} from '../../shared/types';
 import type { AppDatabase, DbRow } from './client';
 
 function toNumber(value: DbRow[string], fallback = 0): number {
@@ -61,6 +67,10 @@ export class MiaoRepository {
     this.database.run('INSERT OR IGNORE INTO window_state (id, updated_at) VALUES (1, ?)', [
       nowIso,
     ]);
+    this.database.run(
+      'INSERT OR IGNORE INTO runtime_state (id, continuous_active_seconds, updated_at) VALUES (1, 0, ?)',
+      [nowIso],
+    );
   }
 
   persist(): void {
@@ -198,5 +208,36 @@ export class MiaoRepository {
       [validated.x, validated.y, nowIso],
     );
     return validated;
+  }
+
+  getRuntimeState(): RuntimeState | null {
+    const row = this.database.query(
+      'SELECT continuous_active_seconds, updated_at FROM runtime_state WHERE id = 1',
+    )[0];
+    if (!row) {
+      return null;
+    }
+    return {
+      continuousActiveSeconds: toNumber(row.continuous_active_seconds),
+      updatedAt: toText(row.updated_at),
+    };
+  }
+
+  saveRuntimeState(
+    continuousActiveSeconds: number,
+    nowIso = new Date().toISOString(),
+  ): RuntimeState {
+    const safeSeconds = Number.isFinite(continuousActiveSeconds)
+      ? Math.max(0, Math.floor(continuousActiveSeconds))
+      : 0;
+    this.database.run(
+      `INSERT INTO runtime_state (id, continuous_active_seconds, updated_at)
+       VALUES (1, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         continuous_active_seconds = excluded.continuous_active_seconds,
+         updated_at = excluded.updated_at`,
+      [safeSeconds, nowIso],
+    );
+    return { continuousActiveSeconds: safeSeconds, updatedAt: nowIso };
   }
 }

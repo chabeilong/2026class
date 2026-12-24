@@ -1,12 +1,13 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, BrowserWindow, Menu, Notification, powerMonitor, screen } from 'electron';
+import { app, Menu, Notification, powerMonitor, screen } from 'electron';
 
 import { IPC_CHANNELS } from '../shared/channels';
 import { APP_ID } from '../shared/constants';
 import type { Settings, TrackerSnapshot } from '../shared/types';
 import { applyAutoLaunch } from './auto-launch';
+import { migrateLegacyDatabase, resolveDatabaseLocation } from './data-path';
 import { type AppDatabase, openDatabase } from './db/client';
 import { runMigrations } from './db/migrate';
 import { MiaoRepository } from './db/repository';
@@ -27,10 +28,15 @@ let stopTimerLoop: (() => void) | null = null;
 
 const USER_DATA_ARG_PREFIX = '--user-data-dir=';
 
-function applyUserDataOverride(): void {
+function getUserDataOverride(): string | null {
   const override = process.argv.find((arg) => arg.startsWith(USER_DATA_ARG_PREFIX));
+  return override ? override.slice(USER_DATA_ARG_PREFIX.length) : null;
+}
+
+function applyUserDataOverride(): void {
+  const override = getUserDataOverride();
   if (override) {
-    app.setPath('userData', override.slice(USER_DATA_ARG_PREFIX.length));
+    app.setPath('userData', override);
   }
 }
 
@@ -52,8 +58,19 @@ function resolveIconPath(fileName: string): string {
 async function startApplication(): Promise<void> {
   app.setAppUserModelId(APP_ID);
 
+  const overrideDir = getUserDataOverride();
+  const location = resolveDatabaseLocation({
+    isPackaged: app.isPackaged,
+    execPath: process.execPath,
+    userDataDir: app.getPath('userData'),
+    overrideDir,
+  });
+  if (migrateLegacyDatabase(location.legacyFilePath, location.filePath)) {
+    logger.info('main', `已把旧数据库迁移到便携数据目录：${location.filePath}`);
+  }
+  logger.info('main', `数据库路径：${location.filePath}`);
   const opened = await openDatabase({
-    filePath: join(app.getPath('userData'), 'miao-time.db'),
+    filePath: location.filePath,
     wasmPath: resolveWasmPath(),
   });
   database = opened.database;
@@ -172,13 +189,8 @@ async function startApplication(): Promise<void> {
   registerIpcHandlers({
     trackerService: service,
     openDashboard: () => manager.openDashboard(),
-    openSettings: () => manager.openSettings(),
-    closeCurrentWindow: (sender) => {
-      const window = BrowserWindow.fromWebContents(sender);
-      if (window && window !== manager.getPetWindow()) {
-        window.close();
-      }
-    },
+    openSettings: (sender) => manager.openSettingsFromSender(sender),
+    goBack: (sender) => manager.goBack(sender),
     setPetIgnoreMouseEvents: (ignore) => {
       manager.getPetWindow()?.setIgnoreMouseEvents(ignore, { forward: true });
     },
@@ -261,6 +273,7 @@ if (!gotSingleInstanceLock) {
   });
 
   app.on('before-quit', () => {
+    windowManager?.markQuitting();
     cleanup();
   });
 

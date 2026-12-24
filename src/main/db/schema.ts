@@ -42,10 +42,30 @@ CREATE TABLE IF NOT EXISTS window_state (
 );
 `;
 
+const RUNTIME_STATE_AND_AUTO_LAUNCH_SQL = `
+CREATE TABLE IF NOT EXISTS runtime_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  continuous_active_seconds INTEGER NOT NULL DEFAULT 0 CHECK (continuous_active_seconds >= 0),
+  updated_at TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO runtime_state (id, continuous_active_seconds, updated_at)
+VALUES (1, 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
+INSERT OR IGNORE INTO app_settings (id, launch_at_login, updated_at)
+VALUES (1, 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+UPDATE app_settings SET launch_at_login = 1 WHERE id = 1;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
     name: 'init',
     sql: INIT_SQL,
+  },
+  {
+    version: 2,
+    name: 'runtime-state-and-default-auto-launch',
+    sql: RUNTIME_STATE_AND_AUTO_LAUNCH_SQL,
   },
 ];

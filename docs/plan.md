@@ -58,6 +58,10 @@
 - **空白兜底**：`index.html` 加载占位与资源失败提示、`AppErrorBoundary` 渲染错误提示、统计/设置窗口仅在 `ready-to-show` 后显示、加载中重复打开不提前 show、`did-fail-load` 自动重试一次
 - **打包脚本增量更新**：已存在便携目录时复用 Electron 运行时，仅更新 `resources/app`，避免大批量删除已有文件
 - **启动参数**：`--user-data-dir=<路径>` 隔离数据目录；`--smoke-test` 启动后自动退出用于冒烟
+- **2026-12-24 三项问题修复**：
+  1. 开机自启默认开启（`launchAtLogin` 默认 true，迁移 v2 把旧库默认值同步为 1；仅 Windows 打包版注册启动项）；连续活跃写入 `runtime_state`，重开时按真实流逝时间补扣倒计时（关闭期间也照常计时，跨周期顺延），今日活跃始终继承
+  2. 打包版数据库默认存 exe 同级 `data/miao-time.db`（自动从旧 AppData 迁移，不可写时回退 userData），避免环境还原 C 盘 AppData 导致昨日记录丢失；zip 排除 data 目录
+  3. 从统计面板打开设置时关闭统计窗只显示设置窗，设置页点击返回再重新打开统计面板（普通关闭按钮不重开，退出应用时阻止重开）
 - **自动化 E2E 测试**：`e2e/app.e2e.mjs` 用 playwright-core 启动真实 Electron 窗口（`npm run test:e2e`），覆盖启动、单击台词、双击统计、设置修改保存、逐级返回与数据库校验
 - **exe 文件图标**：打包脚本用 devDependency `resedit` 将 `resources/icon.ico` 写入 `MiaoTime.exe`，不再使用 Electron 默认文件图标
 

@@ -34,13 +34,13 @@
 
 ## 3. 第三张图：工程实践五项
 
-| 实践          | 状态 | 落地内容                                                                                                                                                                         |
-| ------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 架构选型      | 已做 | Electron 三进程 + 共享纯逻辑层 + 本地 SQLite（sql.js WASM），选型理由与局限写在 `docs/architecture.md` 第 1–2 节                                                                 |
-| 数据库设计    | 已做 | 5 张表（`schema_migrations`、`usage_daily`、`reminder_log`、`app_settings`、`window_state`）、幂等迁移、事务与原子落盘、损坏 `.bak` 重建；业务数据取整机活跃汇总与提醒流水       |
-| 程序分层      | 已做 | `views/components/hooks → lib/bridge(window.miao) → preload → ipc → services → shared 纯逻辑 → repository → sql.js`；ESLint `no-restricted-imports` + `tests/boundaries.test.ts` |
-| Lint 静态检查 | 已做 | 类型感知 ESLint 9：目录边界、max-lines 300、complexity 20、max-depth 5、禁 `any`、`import type`、导入排序；`npm run lint` 纳入 `verify`                                          |
-| 自动化测试    | 已做 | Vitest 18 文件 103 条测试 + Electron E2E（`npm run test:e2e`）+ playwright-cli 视觉走查截图；`npm run verify:full` 串联完整验证                                                  |
+| 实践          | 状态 | 落地内容                                                                                                                                                                                          |
+| ------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 架构选型      | 已做 | Electron 三进程 + 共享纯逻辑层 + 本地 SQLite（sql.js WASM），选型理由与局限写在 `docs/architecture.md` 第 1–2 节                                                                                  |
+| 数据库设计    | 已做 | 6 张表（`schema_migrations`、`usage_daily`、`reminder_log`、`app_settings`、`window_state`、`runtime_state`）、幂等迁移 v1/v2、事务与原子落盘、损坏 `.bak` 重建；业务数据取整机活跃汇总与提醒流水 |
+| 程序分层      | 已做 | `views/components/hooks → lib/bridge(window.miao) → preload → ipc → services → shared 纯逻辑 → repository → sql.js`；ESLint `no-restricted-imports` + `tests/boundaries.test.ts`                  |
+| Lint 静态检查 | 已做 | 类型感知 ESLint 9：目录边界、max-lines 300、complexity 20、max-depth 5、禁 `any`、`import type`、导入排序；`npm run lint` 纳入 `verify`                                                           |
+| 自动化测试    | 已做 | Vitest 18 文件 103 条测试 + Electron E2E（`npm run test:e2e`）+ playwright-cli 视觉走查截图；`npm run verify:full` 串联完整验证                                                                   |
 
 ## 4. 核心功能与延伸功能归类（按第三张图口径）
 
@@ -72,7 +72,7 @@
 | 交付物                                | 状态     | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 项目代码与 Git 提交历史（含 `.git`）  | 已具备   | 仓库 `.git` 存在，项目分支历史提交 6 条 + 2026-12-24 文档提交；2026-12-24 补充改动（`AGENTS.md`、`README.md`、`docs/*`、`package.json`、`package-lock.json`、`scripts/pack-win.mjs`、`docs/classmate-trial.md`、`docs/assignment-checklist.md`、`e2e/`、`miao-time.sql`、`考试.md`）均已提交；项目历史邮箱已清理为 GitHub noreply（本地旧对象已清理，远程 `project` 需强制推送一次）；交付时须保留 `.git`、排除 `node_modules`/`out`/`release`/`.codebuddy` |
-| 数据库 `.sql` 导出（建表 + 演示数据） | 已补齐   | 根目录 `miao-time.sql`（SQLite 语法，兼容本项目技术栈）：5 张表建表语句 + 索引 + 演示数据；已用 sql.js 在空库执行验证：5 张表、7 条 `usage_daily`、28 条 `reminder_log`、`reminder_count` 与 `shown` 次数一致、`schema_migrations` version 1、索引存在。README 已写用 DB Browser for SQLite 或 `sqlite3 demo.db < miao-time.sql` 还原                                                                                                                       |
+| 数据库 `.sql` 导出（建表 + 演示数据） | 已补齐   | 根目录 `miao-time.sql`（SQLite 语法，兼容本项目技术栈）：6 张表建表语句（含 `runtime_state`）+ 索引 + 演示数据（迁移版本 2）；已用 sql.js 在空库执行验证：6 张表、7 条 `usage_daily`、28 条 `reminder_log`、`reminder_count` 与 `shown` 次数一致、`schema_migrations` version 1/2、索引存在。README 已写用 DB Browser for SQLite 或 `sqlite3 demo.db < miao-time.sql` 还原                                                                                  |
 | 环境配置 `.env`                       | 无需提交 | 项目是纯本地桌面应用，无服务端、未使用 `.env`；配置保存在数据库 `app_settings` 表并在设置页修改；无演示账号密码；README 已说明                                                                                                                                                                                                                                                                                                                              |
 | 运行说明 `README.md`                  | 已补齐   | 已含环境要求、依赖安装、启动/打包、Lint/测试/E2E 命令、SQL 还原、第一次试用入口、无 `.env`/无演示账号说明；原有质量门禁与命令保留                                                                                                                                                                                                                                                                                                                           |
 

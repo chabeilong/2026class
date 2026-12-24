@@ -39,7 +39,7 @@ describe('数据库文件持久化', () => {
     const first = await openDatabase({ filePath, wasmPath: WASM_PATH });
     expect(first.recoveredFromCorruption).toBe(false);
     const firstDb = trackDatabase(first.database);
-    expect(runMigrations(firstDb).appliedVersions).toEqual([1]);
+    expect(runMigrations(firstDb).appliedVersions).toEqual([1, 2]);
     const firstRepo = new MiaoRepository(firstDb);
 
     firstRepo.addActiveSeconds('2026-12-22', 60, '2026-12-22T02:00:00.000Z');
@@ -58,6 +58,7 @@ describe('数据库文件持久化', () => {
     };
     firstRepo.saveSettings(customSettings, '2026-12-23T03:00:00.000Z');
     firstRepo.saveWindowPosition({ x: -320, y: 1500 }, '2026-12-23T03:01:00.000Z');
+    firstRepo.saveRuntimeState(180, '2026-12-23T03:02:00.000Z');
     firstRepo.persist();
 
     expect(existsSync(filePath)).toBe(true);
@@ -69,7 +70,7 @@ describe('数据库文件持久化', () => {
     expect(second.recoveredFromCorruption).toBe(false);
     const secondMigration = runMigrations(secondDb);
     expect(secondMigration.appliedVersions).toEqual([]);
-    expect(secondMigration.currentVersion).toBe(1);
+    expect(secondMigration.currentVersion).toBe(2);
 
     const secondRepo = new MiaoRepository(secondDb);
     expect(secondRepo.getUsageDay('2026-12-23')).toMatchObject({
@@ -79,6 +80,10 @@ describe('数据库文件持久化', () => {
     expect(secondRepo.getUsageDay('2026-12-22')?.activeSeconds).toBe(60);
     expect(secondRepo.getSettings()).toEqual(customSettings);
     expect(secondRepo.getWindowPosition()).toEqual({ x: -320, y: 1500 });
+    expect(secondRepo.getRuntimeState()).toEqual({
+      continuousActiveSeconds: 180,
+      updatedAt: '2026-12-23T03:02:00.000Z',
+    });
     expect(secondRepo.getReminderLog('2026-12-23').map((item) => item.action)).toEqual([
       'shown',
       'snoozed',
@@ -111,7 +116,7 @@ describe('损坏数据库恢复', () => {
     expect(readFileSync(backupPath).equals(corruptContent)).toBe(true);
 
     const migrationResult = runMigrations(database);
-    expect(migrationResult.appliedVersions).toEqual([1]);
+    expect(migrationResult.appliedVersions).toEqual([1, 2]);
     const repository = new MiaoRepository(database);
     repository.saveWindowPosition({ x: 42, y: -43 });
     repository.persist();

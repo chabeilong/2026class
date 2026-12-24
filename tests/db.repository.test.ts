@@ -32,12 +32,12 @@ describe('数据库迁移与表结构', () => {
   it('迁移幂等执行并创建全部表', async () => {
     const { database, repository, migrationResult } = await createContext();
 
-    expect(migrationResult.appliedVersions).toEqual([1]);
-    expect(migrationResult.currentVersion).toBe(1);
+    expect(migrationResult.appliedVersions).toEqual([1, 2]);
+    expect(migrationResult.currentVersion).toBe(2);
 
     const secondRun = runMigrations(database);
     expect(secondRun.appliedVersions).toEqual([]);
-    expect(secondRun.currentVersion).toBe(1);
+    expect(secondRun.currentVersion).toBe(2);
 
     const tableNames = database
       .query("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -49,14 +49,15 @@ describe('数据库迁移与表结构', () => {
         'reminder_log',
         'app_settings',
         'window_state',
+        'runtime_state',
       ]),
     );
 
-    const migrationRows = database.query('SELECT version FROM schema_migrations');
-    expect(migrationRows).toHaveLength(1);
-    expect(migrationRows[0]?.version).toBe(1);
+    const migrationRows = database.query('SELECT version FROM schema_migrations ORDER BY version');
+    expect(migrationRows.map((row) => row.version)).toEqual([1, 2]);
 
     expect(repository.getSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(repository.getSettings().launchAtLogin).toBe(true);
     expect(repository.getWindowPosition()).toBeNull();
   });
 });
@@ -165,5 +166,48 @@ describe('window_state 任意坐标', () => {
     const { repository } = await createContext();
     expect(() => repository.saveWindowPosition({ x: 1.5, y: 0 })).toThrow();
     expect(repository.getWindowPosition()).toBeNull();
+  });
+});
+
+describe('runtime_state 读写', () => {
+  it('保存并读取连续活跃秒数，非法值归零', async () => {
+    const { repository } = await createContext();
+    expect(repository.getRuntimeState()?.continuousActiveSeconds).toBe(0);
+
+    const ts = '2026-12-23T06:00:00.000Z';
+    repository.saveRuntimeState(125.9, ts);
+    expect(repository.getRuntimeState()).toEqual({ continuousActiveSeconds: 125, updatedAt: ts });
+
+    repository.saveRuntimeState(-5, ts);
+    expect(repository.getRuntimeState()?.continuousActiveSeconds).toBe(0);
+    repository.saveRuntimeState(Number.NaN, ts);
+    expect(repository.getRuntimeState()?.continuousActiveSeconds).toBe(0);
+  });
+});
+
+describe('迁移 v2 兼容旧库', () => {
+  it('已有旧设置行时开启默认开机自启并保留其他自定义值', async () => {
+    const { database } = await openDatabase({ wasmPath: WASM_PATH });
+    openDatabases.push(database);
+    database.exec(
+      'CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);',
+    );
+    database.run('INSERT INTO schema_migrations (version, applied_at) VALUES (1, ?)', [
+      '2026-12-23T00:00:00.000Z',
+    ]);
+    database.exec(`
+      CREATE TABLE usage_daily (date_key TEXT PRIMARY KEY, active_seconds INTEGER NOT NULL DEFAULT 0 CHECK (active_seconds >= 0), reminder_count INTEGER NOT NULL DEFAULT 0 CHECK (reminder_count >= 0), updated_at TEXT NOT NULL);
+      CREATE TABLE reminder_log (id INTEGER PRIMARY KEY AUTOINCREMENT, date_key TEXT NOT NULL, triggered_at TEXT NOT NULL, action TEXT NOT NULL CHECK (action IN ('shown', 'snoozed', 'dismissed')));
+      CREATE TABLE app_settings (id INTEGER PRIMARY KEY CHECK (id = 1), reminder_minutes INTEGER NOT NULL DEFAULT 45 CHECK (reminder_minutes BETWEEN 10 AND 180), snooze_minutes INTEGER NOT NULL DEFAULT 5 CHECK (snooze_minutes BETWEEN 1 AND 60), idle_reset_seconds INTEGER NOT NULL DEFAULT 300 CHECK (idle_reset_seconds BETWEEN 60 AND 3600), launch_at_login INTEGER NOT NULL DEFAULT 0 CHECK (launch_at_login IN (0, 1)), always_on_top INTEGER NOT NULL DEFAULT 1 CHECK (always_on_top IN (0, 1)), pet_scale REAL NOT NULL DEFAULT 1 CHECK (pet_scale BETWEEN 0.5 AND 2), sound_enabled INTEGER NOT NULL DEFAULT 1 CHECK (sound_enabled IN (0, 1)), paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1)), updated_at TEXT NOT NULL);
+      CREATE TABLE window_state (id INTEGER PRIMARY KEY CHECK (id = 1), x INTEGER, y INTEGER, updated_at TEXT NOT NULL);
+      INSERT INTO app_settings (id, reminder_minutes, launch_at_login, updated_at) VALUES (1, 60, 0, '2026-12-23T00:00:00.000Z');
+    `);
+
+    const result = runMigrations(database);
+    expect(result.appliedVersions).toEqual([2]);
+    const repository = new MiaoRepository(database);
+    expect(repository.getSettings().launchAtLogin).toBe(true);
+    expect(repository.getSettings().reminderMinutes).toBe(60);
+    expect(repository.getRuntimeState()?.continuousActiveSeconds).toBe(0);
   });
 });

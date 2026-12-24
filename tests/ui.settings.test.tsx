@@ -40,6 +40,10 @@ describe('设置窗口界面', () => {
       'aria-checked',
       'true',
     );
+    expect(screen.getByRole('switch', { name: '开机自启' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     expect(screen.getByRole('switch', { name: '暂停统计' })).toHaveAttribute(
       'aria-checked',
       'false',

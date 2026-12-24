@@ -44,7 +44,7 @@ renderer views/components/hooks → lib/bridge(window.miao) → preload → IPC 
 
 - **自由拖拽**：按住小猫拖到鼠标所在任意位置，**主进程不做屏幕工作区/多显示器边界钳制**，负坐标允许；松开落库 `window_state(x, y)`；启动按保存坐标恢复；托盘「重置宠物位置」是唯一兜底。不要重新加回边界约束。
 - **点击与双击**：`DOUBLE_CLICK_WINDOW_MS = 500`、`SINGLE_CLICK_DELAY_MS = 520`（单击延迟必须大于双击窗口，确保真实用户双击不被单击计时器抢先重置）；修改交互阈值必须同步更新 `tests/ui.pet.test.tsx` 的回归测试。
-- **返回键**：统计/设置页左上角「返回」；Electron 中关闭当前辅助窗口回到上一层（设置窗口关闭后下方统计窗口仍在）；浏览器预览中按导航栈返回（设置→统计→小猫）。新增页面需同步接入。
+- **返回键与窗口切换**：统计/设置页左上角「返回」；从统计面板打开设置时必须**先关闭统计窗口**，只保留设置窗口；在设置页点击「返回」关闭设置并重新打开统计窗口；从统计面板点「返回」回到桌面小猫。通过 `window-flow.ts` 的纯逻辑 + `WindowManager` 管理，区分「返回」关闭与普通关闭按钮（普通关闭不重开统计；退出应用时 `markQuitting()` 阻止重开）。浏览器预览按导航栈返回（设置→统计→小猫）。新增页面需同步接入。
 - **加载兜底**：`src/renderer/index.html` 内含 `.boot-placeholder` 与管理加载失败提示的脚本；`AppErrorBoundary` 捕获渲染异常。不要移除占位，否则慢加载/异常会再次出现空白窗口。
 - **统计窗口显示**：`WindowManager` 仅在 `ready-to-show` 后显示统计/设置窗口；加载中重复触发打开不得提前 `show()`；`did-fail-load` 自动重试一次并用 `logger.error` 记录。
 - **采样与提醒**：
@@ -56,7 +56,8 @@ renderer views/components/hooks → lib/bridge(window.miao) → preload → IPC 
 
 ## 数据库约定
 
-- 使用 sql.js（SQLite WASM，无原生模块），数据库文件位于 `app.getPath('userData')/miao-time.db`；支持 `--user-data-dir=<绝对路径>` 覆盖（用于测试/便携隔离）。
+- 使用 sql.js（SQLite WASM，无原生模块）；打包版默认把数据库放在 **exe 同级 `data/miao-time.db`**（便携持久化，需保持可写，否则回退 `userData/miao-time.db`；首次运行会自动从旧 `userData/miao-time.db` 复制迁移）。`--user-data-dir=<绝对路径>` 覆盖优先（用于测试/便携隔离）。实现见 `src/main/data-path.ts`。
+- 数据库迁移到 version 2：新增 `runtime_state` 表保存连续活跃秒数与最近 flush 时间，重启时按 `updated_at` 到当前的真实流逝时间补扣倒计时（跨过提醒周期按周期取模顺延；今日活跃仍继承），并将 `launch_at_login` 默认值设为 1；开机自启只在 `win32 && app.isPackaged` 调用 `setLoginItemSettings`。应用运行中的空闲/锁屏重置仍按原规则生效。
 - 表结构只通过 `src/main/db/schema.ts` 中的幂等迁移修改，新增变更须提升 `MIGRATIONS` version 并补充迁移/损坏恢复测试。
 - 写入使用 `MiaoRepository` 内部事务与 `INSERT ... ON CONFLICT DO UPDATE` 原子累加；数据库文件通过“临时文件 + rename”原子落盘；损坏时备份 `.bak` 并重建。
 - `window_state` 的 x/y 允许任意整数（含负数），不要加 CHECK 范围限制。

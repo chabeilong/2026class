@@ -27,7 +27,7 @@ function toDosDateTime(date) {
   return { dosDate, dosTime };
 }
 
-function collectFiles(directory, basePath = '') {
+function collectFiles(directory, basePath = '', excludePrefixes = []) {
   const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
     a.name.localeCompare(b.name),
   );
@@ -35,8 +35,14 @@ function collectFiles(directory, basePath = '') {
   for (const entry of entries) {
     const absolutePath = join(directory, entry.name);
     const relativeName = (basePath ? join(basePath, entry.name) : entry.name).split(sep).join('/');
+    const excluded = excludePrefixes.some(
+      (prefix) => relativeName === prefix || relativeName.startsWith(`${prefix}/`),
+    );
+    if (excluded) {
+      continue;
+    }
     if (entry.isDirectory()) {
-      files.push(...collectFiles(absolutePath, relativeName));
+      files.push(...collectFiles(absolutePath, relativeName, excludePrefixes));
     } else if (entry.isFile()) {
       files.push({ absolutePath, relativeName });
     }
@@ -51,8 +57,8 @@ function writeAll(fd, buffer) {
   }
 }
 
-export function createZipFromDirectory(sourceDir, zipPath) {
-  const files = collectFiles(sourceDir);
+export function createZipFromDirectory(sourceDir, zipPath, options = {}) {
+  const files = collectFiles(sourceDir, '', options.exclude ?? []);
   const fd = openSync(zipPath, 'w');
   const centralEntries = [];
   let offset = 0;

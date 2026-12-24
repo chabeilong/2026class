@@ -198,11 +198,12 @@ function writeUsageGuide(bundleDir) {
 1. 请先将整个压缩包完整解压到任意目录，不要直接在压缩包内双击运行。
 2. 双击 ${APP_NAME}.exe 启动桌面小猫，无需安装 Node.js 或其他运行环境。
 3. 若 Windows SmartScreen 提示“Windows 已保护你的电脑”，点击“更多信息”→“仍要运行”。
-4. 小猫会自动统计今日与本周整机活跃时长；双击小猫打开统计面板，点击页面左上角“返回”回到上一个页面。
+4. 小猫会自动统计今日与本周整机活跃时长；双击小猫打开统计面板，点击页面左上角“返回”回到上一个页面；在统计面板打开设置时统计窗会关闭，设置页返回后重新显示统计面板。
 5. 托盘图标菜单：打开统计、打开设置、暂停/恢复统计、显示/隐藏宠物、重置宠物位置、退出。
 6. 若小猫被拖到看不见的位置，可在托盘菜单点击“重置宠物位置”。
-7. 数据保存在当前 Windows 用户的应用数据目录（miao-time.db），删除本文件夹不影响已有数据。
-8. 本程序完全离线运行，不联网、不需要管理员权限。
+7. 数据保存在本文件夹下的 data\\miao-time.db（便携模式，跟着 exe 文件夹走；若 exe 所在目录不可写则回退到 Windows 用户应用数据目录 miao-time\\miao-time.db）。想从全新统计开始，退出应用后删除 data 文件夹即可；分享压缩包时不会包含 data 数据目录。
+8. 开机自启默认开启（Windows 打包版生效，可在设置页关闭）；需要把本文件夹放在固定位置，开机自启才能找到同一份数据。
+9. 本程序完全离线运行，不联网、不需要管理员权限。
 `;
   writeFileSync(join(bundleDir, '使用说明.txt'), content, 'utf8');
 }
@@ -308,7 +309,7 @@ async function main() {
   rmSync(extractDir, { recursive: true, force: true });
 
   rmSync(ZIP_PATH, { force: true });
-  const zipResult = createZipFromDirectory(BUNDLE_DIR, ZIP_PATH);
+  const zipResult = createZipFromDirectory(BUNDLE_DIR, ZIP_PATH, { exclude: ['data'] });
   const zipSize = statSync(ZIP_PATH).size;
   const digest = sha256(ZIP_PATH);
   writeFileSync(`${ZIP_PATH}.sha256`, `${digest}  ${APP_NAME}-win32-x64.zip\n`, 'utf8');
