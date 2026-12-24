@@ -79,7 +79,7 @@
 隐私与敏感信息：
 
 - 当前工作区文档中已清理个人邮箱，搜索无密码/密钥/个人联系方式残留；SQL 演示数据均为虚构日期与数值。
-- 项目分支 Git 历史（含根提交）的作者与提交者邮箱已统一重写为 `chabeilong@users.noreply.github.com`，本地 `.git` 旧对象已通过 reflog 过期 + `git gc --prune=now` 清理；交付前需将重写后的历史强制推送到远程 `project` 分支，远程其它分支未动。
+- 项目分支 Git 历史（含根提交）的作者与提交者邮箱已统一重写为 `chabeilong@users.noreply.github.com`，并把误跟踪的 `.codebuddy/plans/*.md`（含旧个人邮箱文本）从全部历史中移除，Git 对象库已无个人邮箱残留；本地 `.git` 旧对象已通过 reflog 过期 + `git gc --prune=now` 清理；交付前需将重写后的历史强制推送到远程 `project` 分支，远程其它分支未动。
 
 ## 6. 第五张图：考试七题
 
