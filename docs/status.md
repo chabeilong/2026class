@@ -2,11 +2,11 @@
 
 > 最后更新：2026-12-24  
 > 新会话阅读顺序：本文件 → [`assignment-checklist.md`](assignment-checklist.md) → [`handoff.md`](handoff.md) → [`plan.md`](plan.md) → [`architecture.md`](architecture.md) / [`database.md`](database.md) / [`test-plan.md`](test-plan.md)  
-> 状态：**开发完成，测试与打包验证通过，文档已补齐**。2026-12-23 已有 Git 提交；2026-12-24 补充了自动化 E2E、exe 文件图标、SQL 导出、考试回答与同学试用文档，目前 2026-12-24 改动处于**未提交**状态（用户代码跑完后通知再提交；Review 由用户最后做）。本机仓库：`/home/chabeilong/work/project`（原开发机 `/home/student/work/project`）。
+> 状态：**开发完成，测试与打包验证通过，文档已补齐，2026-12-24 改动已提交**。2026-12-23 已有 Git 提交；2026-12-24 补充自动化 E2E、exe 文件图标、SQL 导出、考试回答与同学试用文档并已提交；项目分支历史作者/提交者邮箱已统一替换为 GitHub noreply（不含个人联系方式），本地旧历史对象已清理，远程 `project` 分支需强制推送一次（详见 [`handoff.md`](handoff.md)）。本机仓库：`/home/chabeilong/work/project`（原开发机 `/home/student/work/project`）。
 
 ## 1. 一句话现状
 
-Windows 桌面宠物「喵时」已完成全部功能、工程门禁、自动化测试（含 Electron 端到端测试）、浏览器视觉走查、Windows 便携打包与异机路径冒烟；2026-12-24 改动未提交，构建产物在 `release/`（不提交）。
+Windows 桌面宠物「喵时」已完成全部功能、工程门禁、自动化测试（含 Electron 端到端测试）、浏览器视觉走查、Windows 便携打包与异机路径冒烟；2026-12-24 改动已提交，构建产物在 `release/`（不提交）。
 
 ## 2. 已完成功能清单
 
@@ -54,7 +54,7 @@ Windows 桌面宠物「喵时」已完成全部功能、工程门禁、自动化
 - 同学解压试用：按 [`classmate-trial.md`](classmate-trial.md) 把最新 zip 发给同学试一次并补全记录（尚未记录）
 - `npm run test:e2e` 目前在 WSLg + Linux Electron 通过；Windows 真机可再运行一次留记录
 - 换模型/新会话的最终 Review（用户计划最后做）
-- Git 提交待用户通知；提交前决定是否重写历史去除作者个人邮箱（老师要求 Git 历史不留私人联系方式）
+- 远程同步：本地 `main` 已重写历史（作者/提交者邮箱已替换为 GitHub noreply），远程 `project` 分支仍为旧历史，需要执行 `git push --force origin main:project`（详见 [`handoff.md`](handoff.md)）
 - 可选扩展（按应用统计、历史详情/每日目标/成就、安装器）：用户明确 2026-12-24 因时间原因本轮不做
 
 ## 6. 下一步可选扩展

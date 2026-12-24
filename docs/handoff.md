@@ -64,7 +64,7 @@ npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不
 ## 3. 2026-12-23 完成与排障记录
 
 - 完成全部 8 个任务：脚手架与门禁、shared 逻辑与 sql.js 数据库、主进程服务、小猫 UI、统计/设置界面、测试与视觉走查、win32 便携打包、文档与 Git 提交
-- 最新代码提交：`217d72d feat: 完成喵时桌面宠物应用、测试、文档与 win32 便携打包`（后续本文件与索引会再新增一个 docs 提交）
+- 2026-12-23 代码提交：`6565a3f`（`12.23任务清单除更新docs全部完成`）与 `d993b8e`（`12.23包括更新docs已全部完成`）；2026-12-24 历史重写后提交哈希已更新，完整哈希以 `git log` 为准
 - 今日修复与补充：
   1. **返回键**：统计面板 / 设置页左上角「返回」；设置返回上一级统计面板（浏览器预览用导航栈，Electron 关闭设置窗回到仍打开的统计窗）
   2. **双击小猫失效修复**：原单击延迟 240ms 小于真实双击间隔，导致二次点击被当新单击；改为双击窗口 `500ms`、单击延迟 `520ms`，并加 300ms 间隔回归测试
@@ -105,38 +105,23 @@ npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不
 - 依赖变更：devDependencies 新增 `playwright-core@^1.66.1`（E2E）与 `resedit@^3.1.1`（写入 exe 图标）；打包运行时仍只依赖 `sql.js` 与 `zod`。
 - 开发注意：工具启动的 Windows 子进程可能带进程级 `ELECTRON_RUN_AS_NODE=1`，冒烟时在 PowerShell 中清除；正常双击不受影响。
 
-### 2026-12-24 未提交改动（Git）
+### 2026-12-24 改动已提交与 Git 历史邮箱清理
 
-用户说明代码还没跑完，等通知后再提交；截至本记录尚未提交，未修改任何 Git 历史与 config。当前 `git status --short`：
+- 2026-12-24 补充改动（E2E、exe 图标、SQL 导出、考试回答与文档）已提交：`9c91795`（`12.23晚完善项目内容`）；工作区干净。
+- **历史邮箱已清理**：项目分支全部历史提交（含根提交 `c008088`）的作者与提交者邮箱已由个人邮箱统一替换为 `chabeilong@users.noreply.github.com`，提交者姓名保持 `chabeilong`，提交信息、作者/提交时间与代码内容不变（重写前后 `HEAD^{tree}` 一致）。
+- 重写后的 `main` 提交序列：`c008088` → `2bc95a9` → `9a5a6e6` → `6565a3f` → `d993b8e` → `9c91795`（随后本次 docs 更新另有一条 docs 提交）。
+- **本地 `.git` 清理**：已删除 `refs/original/*`、过期本地 reflog 并执行 `git gc --prune=now` 清理旧提交对象；同时移除了本地其它远程跟踪引用（`origin/main`、`origin/master`、`origin/poker-playground` 与旧 `origin/project`），确保交付 zip 的 `.git` 里不再残留含旧邮箱的历史对象；远程其它分支未做任何改动。
+- **远程 `project` 分支仍是重写前的历史**：提交/交付前必须强制推送一次（需要 GitHub 用户名 `chabeilong` + Personal Access Token）：
 
-```text
- M AGENTS.md
- M README.md
- M docs/architecture.md
- M docs/handoff.md
- M docs/plan.md
- M docs/status.md
- M docs/test-plan.md
- M package-lock.json
- M package.json
- M scripts/pack-win.mjs
-?? docs/assignment-checklist.md
-?? docs/classmate-trial.md
-?? e2e/
-?? miao-time.sql
-?? 考试.md
-```
+  ```bash
+  cd <项目目录>
+  git push --force origin main:project
+  git fetch origin
+  ```
 
-提交时建议：
+  推送成功后 `origin/project` 才与本地重写后的历史一致；不要使用普通 `git push`（会因非快进而被拒绝）。推送完成后可用 `git log --all --format="%an <%ae>"` 确认只剩 noreply 邮箱。
 
-```bash
-git -c user.name="<你的名字>" -c user.email="<提交邮箱>" add -A
-git -c user.name="<你的名字>" -c user.email="<提交邮箱>" commit -m "feat: 补充 E2E、exe 图标、SQL 导出与交付文档"
-```
-
-- 确认不要把 `node_modules/`、`out/`、`release/`、`.eslintcache`、`.codebuddy/` 加入提交（已在 `.gitignore`）。
-- 提交给老师时压缩包保留 `.git`，但不要包含 `node_modules`/`out`/`release`/`.codebuddy`。
-- **历史作者邮箱风险**：现有 5 条历史提交的作者邮箱为个人邮箱（历史里可能还保留旧版文档中的个人邮箱）。老师要求“Git 历史里也别留下个人联系方式”；如需清除，需在提交/推送前重写历史并强制推送 `project` 分支（需本人确认后操作，未擅自处理）。
+- 提交给老师时压缩包保留 `.git`，但不要包含 `node_modules/`/`out/`/`release/`/`.codebuddy/`（已在 `.gitignore`，且 `.codebuddy/` 仅为本地工具数据）。
 
 ## 4. 当前环境与重要约定
 
