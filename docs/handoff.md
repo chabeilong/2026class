@@ -116,10 +116,10 @@ npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不
   ```bash
   cd <项目目录>
   git push --force origin main:project
-  git fetch origin
+  git fetch origin project   # 只同步 project 分支，避免把其它分支旧对象重新拉回本地 .git
   ```
 
-  推送成功后 `origin/project` 才与本地重写后的历史一致；不要使用普通 `git push`（会因非快进而被拒绝）。推送完成后可用 `git log --all --format="%an <%ae>"` 确认只剩 noreply 邮箱。
+  推送成功后 `origin/project` 才与本地重写后的历史一致；不要使用普通 `git push`（会因非快进而被拒绝）。推送完成后可用 `git log --all --format="%an <%ae>"` 确认只剩 noreply 邮箱。远程仓库 `main`/`master`/`poker-playground` 为其它项目分支，本次未改动其历史；打包交给老师的 `.git` 前不要执行拉取所有分支的 `git fetch --all`。
 
 - 提交给老师时压缩包保留 `.git`，但不要包含 `node_modules/`/`out/`/`release/`/`.codebuddy/`（已在 `.gitignore`，且 `.codebuddy/` 仅为本地工具数据）。
 
