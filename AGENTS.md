@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AGENTS.md
 
 本文件面向后续参与本项目的 AI 助手与贡献者，说明项目位置、运行命令、架构边界与修改约定。
@@ -83,3 +84,14 @@ renderer views/components/hooks → lib/bridge(window.miao) → preload → IPC 
 - 新会话恢复顺序：`docs/status.md` → `docs/handoff.md` → `docs/plan.md` → `docs/architecture.md` / `docs/database.md` / `docs/test-plan.md`。
 - 每次功能、架构、数据库、打包或交互规则变化，同步更新对应文档与 `docs/status.md` 的状态/已知限制/下一步。
 - 文档中如实区分“已验证”“需 Windows 人工验证”，不要夸大完成度。
+=======
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+>>>>>>> 95b549ad2cbcdc1b2075ea02b2b5871eabf5a47a
