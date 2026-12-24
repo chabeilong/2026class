@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 喵时（MiaoTime）
 
 一只常驻 Windows 桌面的橘白小猫，陪你工作学习：自动统计整台电脑的今日与本周活跃使用时长，连续用眼过久时提醒你休息。界面采用温暖明亮的手绘贴纸风，完全离线运行，并以免安装绿色版 exe 交付。
@@ -17,7 +16,9 @@
 - **点击穿透**：透明区域穿透鼠标事件，小猫可见区域可点击、可拖拽
 - **活跃时长统计**：基于 `powerMonitor.getSystemIdleTime()` 统计整机活跃时间，按本地日期累计今日时长，汇总本周周一至周日明细；锁屏与休眠期间不计时
 - **统计面板**：今日活跃、本周累计、当前连续活跃、今日提醒次数、本周柱状图、最近 7 天记录；左上角「返回」回到上一级
-- **设置**：提醒间隔、稍后提醒分钟、空闲重置阈值、宠物大小、始终置顶、开机自启、提醒声音、暂停统计；支持恢复默认与保存提示
+- **设置**：提醒间隔、稍后提醒分钟、空闲重置阈值、宠物大小、始终置顶、开机自启（默认开启）、提醒声音、暂停统计；支持恢复默认与保存提示
+- **窗口切换**：在统计面板点击「设置」会关闭统计面板并只显示设置页；在设置页点击「返回」重新打开统计面板；从统计面板点击「返回」回到桌面小猫
+- **计时继承**：今日活跃时长始终保存在数据库；连续活跃/下次休息倒计时按真实时间连续计算：退出应用期间时间也照常扣除，重新打开后显示剩余倒计时；关闭时间跨过整个提醒周期时按新周期继续顺延
 - **本地持久化**：SQLite（sql.js WASM）单文件，无原生模块；重启数据不丢，损坏自动备份 `.bak` 并重建
 - **跨电脑交付**：便携绿色版 `MiaoTime.exe` + 完整压缩包，目标 Windows 10/11 x64，无需 Node.js 或安装步骤
 
@@ -44,7 +45,7 @@
 
 **Windows 运行方法**：把 `MiaoTime.exe` 所在文件夹（或压缩包解压后的文件夹）放在任意路径，双击 `MiaoTime.exe`。请先完整解压再运行，不要直接在压缩包预览里双击。若系统弹出 SmartScreen，点击「更多信息」→「仍要运行」。
 
-数据保存在当前 Windows 用户的数据目录 `%APPDATA%\miao-time\miao-time.db`。
+数据默认保存在 **exe 同级的 `data\miao-time.db`**（便携模式，跟随应用文件夹，重启或还原 C 盘环境后只要 exe 文件夹保留即可保留统计；若目录不可写则自动回退到 `%APPDATA%\miao-time\miao-time.db`；旧版 AppData 中的数据首次运行会自动复制迁移到便携目录）。`release/MiaoTime-win32-x64.zip` 不包含 `data/` 目录，避免把个人统计分享给别人。
 
 ## 数据库导出（SQL 文件）
 
@@ -152,157 +153,11 @@ docs/                     # 项目文档、试用记录与视觉走查截图
 ## 常见问题
 
 - **退出后如何重新打开？** 没有开始菜单项和桌面快捷方式，重新双击 `MiaoTime.exe` 即可；数据仍在，历史与小猫位置都会恢复。也可以右键 `MiaoTime.exe` 创建快捷方式到桌面。
+- **为什么昨天没有统计记录？** 如果电脑/Windows 用户环境在重启后会还原（例如教室环境重置 C 盘 AppData），旧版保存在 `%APPDATA%\miao-time` 的数据会丢失；新版已改为优先保存到 exe 同级 `data\miao-time.db`，请把应用文件夹放在不会被还原的磁盘目录（如 F 盘或固定文件夹）中使用。
+- **开机自启为什么没生效？** 开机自启仅支持 Windows 打包版（在设置页「开机自启」开关，默认开启）；在 WSL / 浏览器预览 / 未打包开发模式中不会注册 Windows 启动项。请在 Windows 上直接运行 `MiaoTime.exe` 并确认设置里的开关为开启状态。
 - **小猫拖到看不见的地方了？** 右键 Windows 托盘区的「喵时」图标 →「重置宠物位置」。
 - **统计面板打开时短暂显示占位？** 这是内置加载占位；应用会等页面渲染完成后才显示窗口。若渲染报错，会显示错误提示与「重新加载」按钮，不再出现空白。
 - **换电脑怎么用？** 复制 `release/MiaoTime-win32-x64.zip` 或整个 `MiaoTime-win32-x64` 文件夹到目标 Windows 10/11 x64 电脑，完整解压后双击 `MiaoTime.exe`；无需安装 Node.js，完全离线。
-- **如何清空统计？** 退出喵时后删除 `%APPDATA%\miao-time\miao-time.db`，重新启动会生成空数据库。
+- **如何清空统计？** 退出喵时后删除 exe 同级 `data\miao-time.db`（若使用回退目录则删除 `%APPDATA%\miao-time\miao-time.db`），重新启动会生成空数据库。
 - **开发机环境提示**：WSL 中通过工具启动的 Windows 子进程可能带进程级 `ELECTRON_RUN_AS_NODE=1`，会让 Electron 以 Node 模式运行；这只影响开发工具链启动，未写入用户/系统环境变量，正常双击不受影响。冒烟测试时可在 PowerShell 中先清除该变量。
 - **IDE 里 `.eslintcache` 只有一行、颜色也不同？** 它是 `eslint . --cache` 自动生成的单行 JSON 缓存，已由 `.gitignore` 忽略、不会提交；显示颜色只是编辑器图标主题/文件关联差异，可安全删除，下次运行 lint 会重新生成。
-=======
-# 班级通讯录（Next.js 16 + MySQL）
-
-局域网可直接访问的同学通讯录，数据全部读写本机 MySQL 的 `student.message` 表。
-页面通过 nginx 反向代理发布在 **http://192.168.73.33/**。
-
-| 账户 | 密码 | 权限 |
-| --- | --- | --- |
-| 管理员（`.env.local` 的 `ADMIN_USERNAME`） | 见同一文件的 `ADMIN_PASSWORD` | 增 · 删 · 改 · 查（全部记录） |
-| 普通用户（`.env.local` 的 `GUEST_USERNAME`） | 见同一文件的 `GUEST_PASSWORD` | 查看通讯录 + 提交自己的信息（不能改/删） |
-
-> 仓库不保存任何真实口令，账号密码统一放在本机 `.env.local`（已被 `.gitignore` 忽略）。
-
----
-
-## 一、下次换环境 / WSL 还原后，怎么重新打开
-
-**只需要一条命令**：
-
-```bash
-bash /mnt/f/21QianYuanYuan/my-app1/restore.sh
-```
-
-它会自动完成：补装缺失的 nginx / mysql / node → 启动 F 盘上的 MySQL → 把 `deploy/nginx-addressbook.conf` 装回 `/etc/nginx` → 必要时 `npm install` / `npm run build` → 启动 Next.js → 自检并打印访问地址。
-
-脚本幂等，服务已经在跑时再执行也安全（只会补齐缺的部分）。
-
-> 前提：`/mnt/f/21QianYuanYuan/` 这两个文件夹要在原位（F 盘不会被 WSL 还原清掉）：
-> - `db/` —— MySQL 数据目录 `mysqldata/`（真正的数据）、`start-mysql.sh`、`student.sql`
-> - `my-app1/` —— 本网页的全部源码、依赖、构建产物、配置
-
-### 给 AI 助手（或未来的自己）的说明
-
-如果你拿到的只有这两个文件夹，按下面做即可：
-
-1. 确认路径是 `/mnt/f/21QianYuanYuan/{db,my-app1}`（WSL 下 F 盘挂载为 `/mnt/f`）。
-2. 执行 `bash /mnt/f/21QianYuanYuan/my-app1/restore.sh`，等它打印「恢复完成」。
-3. 校验：`curl -s -o /dev/null -w '%{http_code}' http://192.168.73.33/` 应为 `200`；
-   `mysql -h 127.0.0.1 -P 3306 -u mysqlAdmin -p -e "SELECT * FROM student.message;"` 应能出数据。
-4. 登录账户见上表；配置在 `my-app1/.env.local`。
-
-### 如果局域网（其他电脑）访问不到
-
-WSL2 需要 Windows 侧把 80 端口转发进 WSL。用**管理员 PowerShell**执行一次：
-
-```powershell
-netsh interface portproxy add v4tov6 listenaddress=0.0.0.0 listenport=80 connectaddress=::1 connectport=80
-netsh advfirewall firewall add rule name="WSL80" dir=in action=allow protocol=TCP localport=80
-```
-
-`C:\Users\<你>\.wslconfig` 里需要保留：
-
-```ini
-[wsl2]
-[experimental]
-hostAddressLoopback=true
-```
-
----
-
-## 二、日常操作
-
-```bash
-# 看状态
-ss -lnt | grep -E ':(80|3000|3306) '
-
-# 重启网站（改代码或改 .env.local 后）
-kill "$(cat /tmp/addressbook.pid)" && bash /mnt/f/21QianYuanYuan/my-app1/start-web.sh
-
-# 重新构建
-cd /mnt/f/21QianYuanYuan/my-app1 && npm run build
-
-# 日志
-tail -f /tmp/addressbook.log     # Next.js
-tail -f /tmp/web-mysql.log       # MySQL
-
-# 数据库
-mysql -h 127.0.0.1 -P 3306 -u mysqlAdmin -p student
-
-# 备份数据库
-mysqldump -h 127.0.0.1 -P 3306 -u mysqlAdmin -p --databases student \
-  > /mnt/f/21QianYuanYuan/db/student.sql
-```
-
-> 脚本不保存任何密码：需要 `sudo` 的步骤（重载 nginx、补装依赖）运行时会提示输入；也可临时用 `SUDO_PASS=xxx bash restore.sh` 传入，不会落盘到仓库。
-
----
-
-## 三、目录与文件说明
-
-```
-my-app1/
-├── app/
-│   ├── page.tsx                入口：按登录状态/角色分发视图
-│   ├── login-view.tsx          未登录时的登录表单（直接渲染在 /）
-│   ├── guest-view.tsx          普通用户：查看列表 + 提交自己的信息
-│   ├── admin-view.tsx          管理员：搜索 + 新增 + 列表（含编辑/删除）
-│   ├── contact-list.tsx        通讯录横向列表（管理员多一列「操作」）
-│   ├── contact-form-fields.tsx 表单字段（姓名/性别/班级/联系方式/备注）
-│   ├── name-input.tsx          姓名输入框：最多 4 字符，拼音输入不打断
-│   ├── delete-button.tsx       删除按钮（二次确认）
-│   ├── actions.ts              Server Action：登录/退出/保存/删除
-│   ├── contacts/[id]/edit/     管理员编辑页
-│   └── globals.css             Tailwind + P3 深蓝按钮样式（.btn / .btn-primary / .btn-ghost）
-├── lib/
-│   ├── db.ts                   mysql2 连接池
-│   ├── auth.ts                 账户校验 + HMAC 会话 cookie（12h）
-│   └── contacts.ts             message 表读写与统计
-├── deploy/
-│   └── nginx-addressbook.conf  nginx 站点配置（唯一可信副本）
-├── .env.local                  账户密码、会话密钥、数据库连接（改动后需重启）
-├── restore.sh                  一键恢复（本文第一节）
-├── start-web.sh                只启动网站（假定依赖与 nginx 已就绪）
-├── next.config.ts              Next.js 配置
-└── node_modules/ .next/        F 盘上的依赖与构建产物（别删，删了 restore.sh 会重建）
-```
-
----
-
-## 四、数据表 `student.message`
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `id` | int unsigned, 自增 | 主键 |
-| `name` | varchar(50) | 姓名（页面限制 ≤4 字符、必填） |
-| `gender` | enum('男','女','未知') | 性别，默认「未知」 |
-| `class_name` | varchar(50) | 班级（必填） |
-| `contact` | varchar(30) | 联系方式（可留空） |
-| `remark` | varchar(200) | 备注 |
-| `created_by` | varchar(50) | 录入人账户（`Admin` / `guest`） |
-| `created_at` / `updated_at` | timestamp | 自动维护 |
-
-唯一键 `uk_name_class (name, class_name)`：同名同班会被拦住并给出提示。
-
----
-
-## 五、常见问题
-
-| 现象 | 处理 |
-| --- | --- |
-| 打开是 nginx 欢迎页 | 站点配置没装好：`bash restore.sh`，或检查 `/etc/nginx/sites-enabled/addressbook` |
-| 502 Bad Gateway | Next.js 没起来：`tail -50 /tmp/addressbook.log`，然后 `bash start-web.sh` |
-| 页面能开但列表空/报数据库错误 | MySQL 没起：`bash /mnt/f/21QianYuanYuan/db/start-mysql.sh` |
-| 3306 被别的 MySQL 占用 | 系统自带 mysql 服务抢了端口：`sudo systemctl stop mysql`（start-mysql.sh 会自动停） |
-| 改了密码不生效 | 改的是 `.env.local`，需要 `kill "$(cat /tmp/addressbook.pid)"` 后重跑 `start-web.sh` |
-| 地址栏自动补全出 `/login` | 这是浏览器历史，不是站点行为（登录已合并到 `/`）。在建议项上按 `Shift+Delete` 删掉即可 |
-| `student.sql` 和数据库不一致 | 重新导出（见第二节备份命令），它是恢复时的兜底 |
->>>>>>> 95b549ad2cbcdc1b2075ea02b2b5871eabf5a47a

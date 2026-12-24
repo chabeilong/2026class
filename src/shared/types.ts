@@ -66,6 +66,11 @@ export interface DragStartPayload {
   offsetY: number;
 }
 
+export interface RuntimeState {
+  continuousActiveSeconds: number;
+  updatedAt: string;
+}
+
 export interface ReminderControllerState {
   continuousActiveSeconds: number;
   snoozeUntilMs: number | null;

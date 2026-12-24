@@ -9,8 +9,8 @@ import type { TrackerService } from './services/tracker-service';
 export interface IpcDependencies {
   trackerService: TrackerService;
   openDashboard: () => void;
-  openSettings: () => void;
-  closeCurrentWindow: (sender: WebContents) => void;
+  openSettings: (sender: WebContents) => void;
+  goBack: (sender: WebContents) => void;
   setPetIgnoreMouseEvents: (ignore: boolean) => void;
   startPetDrag: (payload: DragStartPayload) => void;
   endPetDrag: () => void;
@@ -66,12 +66,12 @@ export function registerIpcHandlers(dependencies: IpcDependencies): void {
     dependencies.openDashboard();
   });
 
-  ipcMain.handle(IPC_CHANNELS.openSettings, () => {
-    dependencies.openSettings();
+  ipcMain.handle(IPC_CHANNELS.openSettings, (event: IpcMainInvokeEvent) => {
+    dependencies.openSettings(event.sender);
   });
 
   ipcMain.handle(IPC_CHANNELS.goBack, (event: IpcMainInvokeEvent) => {
-    dependencies.closeCurrentWindow(event.sender);
+    dependencies.goBack(event.sender);
   });
 
   ipcMain.handle(IPC_CHANNELS.snoozeReminder, () => {

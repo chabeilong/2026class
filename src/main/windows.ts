@@ -1,12 +1,17 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, BrowserWindow, screen } from 'electron';
+import { app, BrowserWindow, screen, type WebContents } from 'electron';
 
 import { APP_NAME } from '../shared/constants';
 import { getDefaultPetPosition } from '../shared/drag';
 import type { WindowPosition } from '../shared/types';
 import { logger } from './logger';
+import {
+  planSettingsOpen,
+  type SettingsOrigin,
+  shouldReopenDashboardAfterSettingsClose,
+} from './window-flow';
 
 export type RendererRoute = 'pet' | 'dashboard' | 'settings';
 
@@ -29,7 +34,36 @@ export class WindowManager {
   private settingsWindow: BrowserWindow | null = null;
   private dashboardReady = false;
   private settingsReady = false;
+  private settingsReturnToDashboard = false;
+  private settingsBackRequested = false;
+  private quitting = false;
   private petVisible = true;
+
+  markQuitting(): void {
+    this.quitting = true;
+  }
+
+  openSettingsFromSender(sender: WebContents): void {
+    const senderWindow = BrowserWindow.fromWebContents(sender);
+    const origin: SettingsOrigin =
+      senderWindow !== null && senderWindow === this.dashboardWindow ? 'dashboard' : 'pet';
+    this.openSettings(origin);
+  }
+
+  goBack(sender: WebContents): void {
+    const window = BrowserWindow.fromWebContents(sender);
+    if (!window || window === this.getPetWindow()) {
+      return;
+    }
+    if (window === this.settingsWindow) {
+      this.settingsBackRequested = true;
+      window.close();
+      return;
+    }
+    if (window === this.dashboardWindow) {
+      window.close();
+    }
+  }
 
   isPetVisible(): boolean {
     return this.petVisible;
@@ -170,7 +204,14 @@ export class WindowManager {
     this.loadRoute(dashboardWindow, 'dashboard');
   }
 
-  openSettings(): void {
+  openSettings(origin: SettingsOrigin = 'pet'): void {
+    const plan = planSettingsOpen(origin);
+    if (plan.returnToDashboard) {
+      this.settingsReturnToDashboard = true;
+    }
+    if (plan.closeDashboard) {
+      this.closeDashboardWindow();
+    }
     const existing = this.settingsWindow;
     if (existing && !existing.isDestroyed()) {
       if (existing.isMinimized()) {
@@ -197,10 +238,29 @@ export class WindowManager {
       }
     });
     settingsWindow.on('closed', () => {
+      const reopenDashboard = shouldReopenDashboardAfterSettingsClose({
+        returnToDashboard: this.settingsReturnToDashboard,
+        backRequested: this.settingsBackRequested,
+        quitting: this.quitting,
+      });
       this.settingsWindow = null;
       this.settingsReady = false;
+      this.settingsReturnToDashboard = false;
+      this.settingsBackRequested = false;
+      if (reopenDashboard) {
+        this.openDashboard();
+      }
     });
     this.loadRoute(settingsWindow, 'settings');
+  }
+
+  private closeDashboardWindow(): void {
+    const dashboardWindow = this.dashboardWindow;
+    if (dashboardWindow && !dashboardWindow.isDestroyed()) {
+      dashboardWindow.close();
+    }
+    this.dashboardWindow = null;
+    this.dashboardReady = false;
   }
 
   sendToAllWindows(channel: string, payload: unknown): void {

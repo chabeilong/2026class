@@ -32,7 +32,8 @@
 │  系统能力：BrowserWindow、Tray、Notification、powerMonitor、loginItemSettings │
 └───────────────────────────────┬─────────────────────────────────────────────────┘
                                 │
-                       SQLite（sql.js WASM）文件：userData/miao-time.db
+                       SQLite（sql.js WASM）文件：打包版默认 exe 同级 data/miao-time.db
+                       （不可写时回退 userData/miao-time.db；--user-data-dir 可覆盖）
 ```
 
 ### 安全与窗口约束
@@ -41,7 +42,8 @@
 - 渲染层不加载任何远程页面与 CDN，完全离线
 - IPC 参数：`parseSettings`、`dragStartPayloadSchema`、布尔校验，其它非法载荷直接抛错
 - 单实例锁：`app.requestSingleInstanceLock()`，重复启动仅唤起已有实例宠物窗
-- `app.setAppUserModelId(APP_ID)` 支持 Windows 通知；开机自启使用 `process.execPath`
+- `app.setAppUserModelId(APP_ID)` 支持 Windows 通知；开机自启仅在 `win32 && app.isPackaged` 生效，使用 `app.setLoginItemSettings({ openAtLogin, path: process.execPath })`；默认开启（迁移 v2 将旧库默认值一并调整为 1）
+- 数据路径解析（`src/main/data-path.ts`）：`--user-data-dir` 覆盖优先；打包版优先使用 `dirname(execPath)/data/miao-time.db`（便携持久化，避免环境还原 C 盘 AppData 导致历史丢失）；exe 目录不可写时自动回退 `app.getPath('userData')/miao-time.db`；首次使用便携目录时自动复制旧 AppData 数据库并记录日志
 - 支持启动参数 `--user-data-dir=<路径>` 覆盖数据目录；`--smoke-test` 启动完成后 2 秒自动退出，用于冒烟
 
 ### 窗口模型
@@ -58,7 +60,7 @@
 - 统计/设置窗口仅在 `ready-to-show` 后显示；加载中重复触发打开不会提前 `show()` 出空白窗
 - `did-fail-load`（主框架且非 ERR_ABORTED）记录日志并自动重试一次
 - 渲染层 `index.html` 内置 `.boot-placeholder` 加载占位与资源加载失败提示；`AppErrorBoundary` 捕获渲染异常并提供「重新加载」按钮
-- 返回键：`window:go-back` → 主进程关闭当前辅助窗口（宠物窗受保护）；若设置窗从统计窗打开，关闭设置后统计窗仍在下方
+- 返回键与窗口切换：`window:open-settings` 会携带调用方窗口；从统计面板打开设置时**先关闭统计面板**，只保留设置窗口；`window:go-back` 在设置窗口点击「返回」时关闭设置并**重新打开统计面板**（仅当是从统计面板进入时；从托盘直接打开设置则返回后回到小猫桌面）；从统计面板点击「返回」关闭统计；普通关闭按钮不重开统计；应用退出时 `markQuitting()` 阻止窗口重开。逻辑由 `src/main/window-flow.ts` 的纯函数 `planSettingsOpen` / `shouldReopenDashboardAfterSettingsClose` 与 `WindowManager` 实现。浏览器预览保持导航栈（设置→统计→小猫）。
 
 ## 3. 程序分层与单向依赖
 
@@ -158,6 +160,12 @@ views/components/hooks → lib/bridge(window.miao) → preload → ipc → servi
 5. 稍后提醒：推迟 `snoozeMinutes` 并记录 `snoozed`；知道啦：连续活跃归零、记录 `dismissed`
 6. 空闲达到 `idleResetSeconds` → 连续活跃归零；暂停统计时不计时
 7. 跨天：`date_key` 按本地日期变化自动写入新行；每 60 秒与退出（`before-quit`）flush 数据库
+8. 计时继承：今日活跃时长在启动时从 `usage_daily` 读回；当前连续活跃秒数与最近 flush 时间写入 `runtime_state`。重启时按真实世界时间连续计算：`total = continuous_active_seconds + (now - updated_at)/1000`，再对 `reminderMinutes * 60` 取模作为连续活跃秒数，从而关闭应用期间倒计时照常流逝并扣除（例如退出时剩余 43′27″，关闭 5 分钟后重开显示 38′27″；跨过完整提醒周期则按周期顺延）。应用运行中空闲达到 `idleResetSeconds`、锁屏/休眠/暂停仍会清零并立即落盘。
+
+### 端到端测试
+
+- `e2e/app.e2e.mjs`（`npm run test:e2e`）：在隔离 `--user-data-dir` 下启动真实 Electron，验证小猫台词、双击打开统计、从统计打开设置后统计窗关闭、设置保存、设置返回后重新打开统计面板、统计返回后小猫仍在、退出后校验 SQLite（6 张表、迁移版本 2、默认开机自启与保存设置）
+- `npm run verify:full` = `verify` + `test:e2e`
 
 ## 7. 界面与交互设计
 
@@ -191,7 +199,7 @@ npm run pack:win
 ```
 
 - 运行时无原生模块、无外部 CDN、无网络下载；Electron 运行时复用已组装版本，重建时只更新 `resources/app`（避免大批量删除已有目录）
-- 资源与数据路径：`__dirname` 相对定位 preload/renderer；`app.getAppPath()` 定位图标与 `node_modules/sql.js`；数据写 `app.getPath('userData')`；无写死路径/用户名/盘符
+- 资源与数据路径：`__dirname` 相对定位 preload/renderer；`app.getAppPath()` 定位图标与 `node_modules/sql.js`；数据优先写 exe 同级 `data/miao-time.db`（`src/main/data-path.ts`，不可写回退 userData）；无写死路径/用户名/盘符
 - 兼容中文用户名与含空格/中文路径；zip 使用 UTF-8 文件名标志，Windows 自带解压与 `Expand-Archive` 均可正常解压
 - 端到端测试 `e2e/app.e2e.mjs` 使用 playwright-core 驱动真实 Electron 窗口（`npm run test:e2e`）：启动、单击台词、双击统计、设置保存、逐级返回、关闭后校验 sqlite；`playwright-core` 与 `resedit` 均为 devDependency，不进入运行时
 

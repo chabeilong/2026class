@@ -29,7 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderMinutes: DEFAULT_REMINDER_MINUTES,
   snoozeMinutes: DEFAULT_SNOOZE_MINUTES,
   idleResetSeconds: DEFAULT_IDLE_RESET_SECONDS,
-  launchAtLogin: false,
+  launchAtLogin: true,
   alwaysOnTop: true,
   petScale: 1,
   soundEnabled: true,

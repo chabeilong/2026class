@@ -38,7 +38,7 @@ git reset --hard origin/project   # 确认本地没有未提交改动后再执�
 
 ```bash
 npm install
-npm run verify          # lint / format:check / typecheck / 103 条测试 / build
+npm run verify          # lint / format:check / typecheck / 117 条测试 / build
 npm run test:e2e        # Electron 端到端测试（需 Electron 运行时与图形桌面）
 npm run verify:full     # 发版/交付前完整验证（verify + E2E）
 npm run dev:renderer    # 浏览器预览 http://localhost:5174/#/pet
@@ -51,20 +51,21 @@ npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不
 ## 2. 新电脑阅读文档顺序
 
 1. `docs/status.md`：当前现状、验证结果、交付产物、已知限制
-2. `docs/assignment-checklist.md`：四张要求图核对、核心/延伸功能分类、交付四样与考试七题索引
-3. `docs/handoff.md`（本文件）：本次会话记录与同步步骤
-4. `docs/plan.md`：规划与完成情况、关键变更记录
-5. `docs/architecture.md`：架构选型、程序分层、IPC、自由拖拽、采样提醒、打包架构
-6. `docs/database.md`：数据库表结构、迁移、持久化与损坏恢复
-7. `docs/test-plan.md`：测试分层、异机冒烟记录、Windows 人工验收清单
-8. `docs/classmate-trial.md`：同学解压试用说明与记录模板
-9. `README.md` / `AGENTS.md`：运行说明、协作约定与硬性边界
-10. `miao-time.sql` / `考试.md`：数据库 SQL 导出与大作业七题回答
+2. `docs/session-2026-12-24.md`：本次会话逐轮记录（返回键、双击/空白修复、便携打包、倒计时按真实时间延续等）
+3. `docs/assignment-checklist.md`：四张要求图核对、核心/延伸功能分类、交付四样与考试七题索引
+4. `docs/handoff.md`（本文件）：本次会话记录与同步步骤
+5. `docs/plan.md`：规划与完成情况、关键变更记录
+6. `docs/architecture.md`：架构选型、程序分层、IPC、自由拖拽、采样提醒、打包架构
+7. `docs/database.md`：数据库表结构、迁移、持久化与损坏恢复
+8. `docs/test-plan.md`：测试分层、异机冒烟记录、Windows 人工验收清单
+9. `docs/classmate-trial.md`：同学解压试用说明与记录模板
+10. `README.md` / `AGENTS.md`：运行说明、协作约定与硬性边界
+11. `miao-time.sql` / `考试.md`：数据库 SQL 导出与大作业七题回答
 
 ## 3. 2026-12-23 完成与排障记录
 
 - 完成全部 8 个任务：脚手架与门禁、shared 逻辑与 sql.js 数据库、主进程服务、小猫 UI、统计/设置界面、测试与视觉走查、win32 便携打包、文档与 Git 提交
-- 最新代码提交：`217d72d feat: 完成喵时桌面宠物应用、测试、文档与 win32 便携打包`（后续本文件与索引会再新增一个 docs 提交）
+- 2026-12-23 代码提交：`4615eed`（`12.23任务清单除更新docs全部完成`）与 `b04d280`（`12.23包括更新docs已全部完成`）；2026-12-24 历史重写后提交哈希已更新，完整哈希以 `git log` 为准
 - 今日修复与补充：
   1. **返回键**：统计面板 / 设置页左上角「返回」；设置返回上一级统计面板（浏览器预览用导航栈，Electron 关闭设置窗回到仍打开的统计窗）
   2. **双击小猫失效修复**：原单击延迟 240ms 小于真实双击间隔，导致二次点击被当新单击；改为双击窗口 `500ms`、单击延迟 `520ms`，并加 300ms 间隔回归测试
@@ -80,7 +81,7 @@ npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不
 
 ### 完成与新增
 
-1. **自动化 E2E**：`e2e/app.e2e.mjs`（playwright-core 驱动真实 Electron 窗口），`npm run test:e2e`；新增 `npm run verify:full`（`verify` + `test:e2e`）。流程：隔离 `--user-data-dir` 启动 → 小猫悬浮窗 → 单击出现台词气泡 → 双击打开统计四卡 → 设置修改提醒声音并保存 → 设置返回后统计仍打开 → 统计返回后小猫仍打开 → 关闭应用后 sqlite 校验（5 张表、保存值、迁移版本）。2026-12-24 在本机 WSLg + Linux Electron 通过。
+1. **自动化 E2E**：`e2e/app.e2e.mjs`（playwright-core 驱动真实 Electron 窗口），`npm run test:e2e`；新增 `npm run verify:full`（`verify` + `test:e2e`）。流程：隔离 `--user-data-dir` 启动 → 小猫悬浮窗 → 单击出现台词气泡 → 双击打开统计四卡 → 点击设置后统计窗关闭、修改提醒声音并保存 → 设置页点击返回后重新打开统计窗 → 统计返回后小猫仍打开 → 关闭应用后 sqlite 校验（6 张表、保存值、迁移版本 [1,2]、默认开机自启 1）。2026-12-24 在本机 WSLg + Linux Electron 通过。
 2. **exe 文件图标**：安装 devDependency `resedit`，`scripts/pack-win.mjs` 增加 `applyExecutableIcon` 把 `resources/icon.ico` 写入 `MiaoTime.exe` 图标资源（id 1 / lang 1033 / 4 个图标）；重新打包并验证。
 3. **数据库导出**：根目录 `miao-time.sql`（5 张表建表 + 索引 + 演示数据，SQLite 语法）；sql.js 空库执行验证通过（5 表、7 条 `usage_daily`、28 条 `reminder_log`、`reminder_count` 与 `shown` 一致、索引与 `schema_migrations` version 1 正常）。
 4. **考试回答**：根目录 `考试.md`（按第五张图七题逐条回答，无额外学习心得）；`README.md` 补充 SQL 还原、无 `.env`/无演示账号、第一次试用入口。
@@ -105,45 +106,48 @@ npm run pack:win        # 重新生成 Windows 便携 exe 与 zip（release/ 不
 - 依赖变更：devDependencies 新增 `playwright-core@^1.66.1`（E2E）与 `resedit@^3.1.1`（写入 exe 图标）；打包运行时仍只依赖 `sql.js` 与 `zod`。
 - 开发注意：工具启动的 Windows 子进程可能带进程级 `ELECTRON_RUN_AS_NODE=1`，冒烟时在 PowerShell 中清除；正常双击不受影响。
 
-### 2026-12-24 未提交改动（Git）
+### 2026-12-24 改动已提交与 Git 历史邮箱清理
 
-用户说明代码还没跑完，等通知后再提交；截至本记录尚未提交，未修改任何 Git 历史与 config。当前 `git status --short`：
+- 2026-12-24 补充改动（E2E、exe 图标、SQL 导出、考试回答与文档）已提交：`73118f0`（`12.23晚完善项目内容`）；工作区干净（仅 `.codebuddy/` 本地工具数据为未跟踪忽略状态）。
+- **历史邮箱已清理**：项目分支全部历史提交（含根提交 `c008088`）的作者与提交者邮箱已由个人邮箱统一替换为 `chabeilong@users.noreply.github.com`，提交者姓名保持 `chabeilong`，提交信息、作者/提交时间与代码内容不变；同时把曾误入仓库的 `.codebuddy/plans/*.md`（含旧个人邮箱文本）从全部历史提交中移除，Git 对象库中已无任何含个人邮箱的提交对象。
+- 重写后的 `main` 提交序列：`c008088` → `358bc32` → `be113e7` → `4615eed` → `b04d280` → `73118f0`（随后本次 docs 更新另有一条 docs 提交，完整哈希以 `git log` 为准）。
+- **本地 `.git` 清理**：已删除 `refs/original/*`、过期本地 reflog 并执行 `git gc --prune=now` 清理旧提交对象；同时移除了本地其它远程跟踪引用（`origin/main`、`origin/master`、`origin/poker-playground` 与旧 `origin/project`），确保交付 zip 的 `.git` 里不再残留含旧邮箱的历史对象；远程其它分支未做任何改动。`.codebuddy/` 本地目录文件仍保留在原工作区但已被忽略，交付打包时须排除。
+- **远程 `project` 分支仍是重写前的历史**：提交/交付前必须强制推送一次（需要 GitHub 用户名 `chabeilong` + Personal Access Token）：
 
-```text
- M AGENTS.md
- M README.md
- M docs/architecture.md
- M docs/handoff.md
- M docs/plan.md
- M docs/status.md
- M docs/test-plan.md
- M package-lock.json
- M package.json
- M scripts/pack-win.mjs
-?? docs/assignment-checklist.md
-?? docs/classmate-trial.md
-?? e2e/
-?? miao-time.sql
-?? 考试.md
-```
+  ```bash
+  cd <项目目录>
+  git push --force origin main:project
+  git fetch origin project   # 只同步 project 分支，避免把其它分支旧对象重新拉回本地 .git
+  ```
 
-提交时建议：
+  推送成功后 `origin/project` 才与本地重写后的历史一致；不要使用普通 `git push`（会因非快进而被拒绝）。推送完成后可用 `git log --all --format="%an <%ae>"` 确认只剩 noreply 邮箱。远程仓库 `main`/`master`/`poker-playground` 为其它项目分支，本次未改动其历史；打包交给老师的 `.git` 前不要执行拉取所有分支的 `git fetch --all`。
 
-```bash
-git -c user.name="<你的名字>" -c user.email="<提交邮箱>" add -A
-git -c user.name="<你的名字>" -c user.email="<提交邮箱>" commit -m "feat: 补充 E2E、exe 图标、SQL 导出与交付文档"
-```
+- 提交给老师时压缩包保留 `.git`，但不要包含 `node_modules/`/`out/`/`release/`/`.codebuddy/`（已在 `.gitignore`，且 `.codebuddy/` 仅为本地工具数据）。
 
-- 确认不要把 `node_modules/`、`out/`、`release/`、`.eslintcache`、`.codebuddy/` 加入提交（已在 `.gitignore`）。
-- 提交给老师时压缩包保留 `.git`，但不要包含 `node_modules`/`out`/`release`/`.codebuddy`。
-- **历史作者邮箱风险**：现有 5 条历史提交的作者邮箱为个人邮箱（历史里可能还保留旧版文档中的个人邮箱）。老师要求“Git 历史里也别留下个人联系方式”；如需清除，需在提交/推送前重写历史并强制推送 `project` 分支（需本人确认后操作，未擅自处理）。
+### 2026-12-24 晚间三项问题修复（当前未提交）
+
+用户反馈：
+
+1. 手动打开才计时、开机自启未生效、退出重开后计时重置
+2. 本周活跃趋势只有今天，昨天记录丢失
+3. 统计面板打开设置时两个窗口同时存在，要求设置替换统计、设置返回再显示统计
+
+已完成：
+
+- **开机自启**：`DEFAULT_SETTINGS.launchAtLogin = true`；迁移 v2 将旧库 `launch_at_login` 统一更新为 1（仅一次性迁移，用户之后可在设置关闭）；仅 Windows 打包版注册启动项（`win32 && app.isPackaged`），实际冒烟日志确认输出「已开启开机自启」且注册表 `HKCU\...\Run` 写入 `com.chabeilong.miaotime = "F:\...\MiaoTime.exe"`
+- **计时继承（2026-12-24 晚按用户场景修正）**：用户要求“无论是否在软件里，倒计时都跟随真实时间流逝”：退出时剩余 43′27″，5 分钟后重开应为 38′27″。实现为 `runtime_state` 保存 `continuous_active_seconds + updated_at`，启动时 `连续活跃 = (saved + (now - updated_at)/1000) % (reminder_minutes * 60)`，关闭期间时间照常扣除、跨周期顺延；今日活跃始终从 `usage_daily` 继承；运行中的空闲/锁屏/暂停重置规则不变。`tests/tracker-restart.test.ts` 改为 3 条场景测试（含用户原话数值与跨周期）
+- **周统计丢失原因**：检查本机数据发现 `%APPDATA%\miao-time\miao-time.db` 在 2026-12-24 被重新创建（迁移时间为 12-24），前一天数据因环境还原/重建丢失；已把打包版数据库默认改为 exe 同级 `data/miao-time.db`（`src/main/data-path.ts`），首次运行自动复制旧 AppData 数据库，目录不可写回退 userData；zip 排除 `data/`
+- **窗口互斥切换**：`window-flow.ts` + `WindowManager`；从统计页打开设置先关闭统计窗口，仅保留设置窗口；设置页点击「返回」关闭设置并重新打开统计面板；普通关闭不重开、退出应用时 `markQuitting()` 阻止重开；从托盘直接打开设置返回后回到小猫
+- **验证**：`npm run verify` 通过（21 个测试文件、117 条测试）；`e2e/app.e2e.mjs` 更新并通过（验证设置打开后统计关闭、设置返回重新打开统计）；`miao-time.sql` 更新为 6 张表/迁移 v2/默认 `launch_at_login=1`/runtime_state 演示行
+- **最新打包**：`release/MiaoTime-win32-x64/` 与 zip（681 文件，168.6 MiB，SHA256 `bee29575ff3082af84c4c4e44073ab93dd4fce95760c61c416f9491e2efdc192`）；exe SHA256 `8d062bef7b863862690d73d7db74d834dd4b67a080ae4f7034a7654627584ea2`（含图标）；旧 AppData 数据库已迁移到 `release/MiaoTime-win32-x64/data/miao-time.db` 并保留统计
+- **Git 状态**：上述代码/文档/SQL 改动尚未提交（等用户测试确认后再提交）；本地历史仍为重写后的 noreply 邮箱历史，提交后仍需 `git push --force origin main:project`
 
 ## 4. 当前环境与重要约定
 
 - 原开发机项目路径：`/home/student/work/project`（软链到 `/mnt/f/21QianYuanYuan/project`，Windows 路径 `F:\21QianYuanYuan\project`）
 - 原开发机运行成品：`F:\21QianYuanYuan\project\release\MiaoTime-win32-x64\MiaoTime.exe`
 - 家里电脑项目路径：`/home/chabeilong/work/project`；运行成品：`C:\Users\DELL\Desktop\喵时\MiaoTime.exe`（`C:\Users\DELL\Desktop\喵时\` 共 681 个文件）
-- 数据目录（与项目代码分离）：`%APPDATA%\miao-time\miao-time.db`（原开发机用户 `Student`，家里电脑用户 `DELL`）
+- 数据目录：打包版默认 `exe同级/data/miao-time.db`（便携持久化，避免环境还原 C 盘 AppData 造成历史丢失；不可写时回退 `%APPDATA%\miao-time\miao-time.db`，首次运行自动迁移旧 AppData 数据库；`--user-data-dir` 覆盖优先）。原开发机默认 exe 在 `F:\21QianYuanYuan\project\release\MiaoTime-win32-x64\`，数据在 `release\MiaoTime-win32-x64\data\miao-time.db`
 - Git 提交身份不在 config 中修改；提交用单次 `git -c user.name=... -c user.email=... commit -m "..."`（不在仓库文档中记录个人邮箱）
 - 推送远程：`cd <项目目录> && git push`（远程分支 `project`，HTTPS 推送需 GitHub 用户名 + Personal Access Token）
 - 不修改旧项目 `/home/student/work/PokerPlayground`；不修改 git config

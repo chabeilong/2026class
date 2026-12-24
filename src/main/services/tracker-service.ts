@@ -65,7 +65,22 @@ export class TrackerService {
     const now = this.clock();
     const todayUsage = this.repository.getUsageDay(getDateKey(now));
     this.trackerState = createTrackerState(now, todayUsage?.activeSeconds ?? 0);
-    this.reminderState = { continuousActiveSeconds: 0, snoozeUntilMs: null };
+    const runtimeState = this.repository.getRuntimeState();
+    let restoredContinuous = 0;
+    if (!this.settings.paused && runtimeState) {
+      const savedAtMs = Date.parse(runtimeState.updatedAt);
+      if (Number.isFinite(savedAtMs)) {
+        const closedElapsedSeconds = Math.max(0, (now - savedAtMs) / 1000);
+        let totalContinuous =
+          Math.max(0, runtimeState.continuousActiveSeconds) + closedElapsedSeconds;
+        const reminderSeconds = this.settings.reminderMinutes * 60;
+        if (reminderSeconds > 0) {
+          totalContinuous %= reminderSeconds;
+        }
+        restoredContinuous = Math.floor(totalContinuous);
+      }
+    }
+    this.reminderState = { continuousActiveSeconds: restoredContinuous, snoozeUntilMs: null };
     this.lastPersistAtMs = now;
   }
 
@@ -168,6 +183,7 @@ export class TrackerService {
         continuousActiveSeconds: 0,
         snoozeUntilMs: null,
       };
+      this.flush(now);
     }
     return this.emitSnapshot(now);
   }
@@ -230,6 +246,10 @@ export class TrackerService {
   }
 
   flush(now = this.clock()): void {
+    this.repository.saveRuntimeState(
+      this.reminderState.continuousActiveSeconds,
+      new Date(now).toISOString(),
+    );
     this.repository.persist();
     this.lastPersistAtMs = now;
   }

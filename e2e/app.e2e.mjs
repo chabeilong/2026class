@@ -31,6 +31,7 @@ const CAT_SELECTOR = 'button[data-pet-hit="true"]';
 const REQUIRED_TABLES = [
   'app_settings',
   'reminder_log',
+  'runtime_state',
   'schema_migrations',
   'usage_daily',
   'window_state',
@@ -118,21 +119,27 @@ async function openDashboard(app, petPage) {
 
 async function verifySettings(app, dashboard) {
   const settingsPromise = app.waitForEvent('window', { timeout: 15000 });
+  const dashboardClosed = dashboard.waitForEvent('close', { timeout: 10000 });
   await dashboard.getByRole('button', { name: '设置', exact: true }).click();
   const settings = await settingsPromise;
+  await dashboardClosed;
+  assert.equal(dashboard.isClosed(), true, '打开设置后统计面板应关闭');
+  assert.equal(app.windows().length, 2, '打开设置后应只剩小猫窗与设置窗');
   await settings.waitForLoadState('domcontentloaded');
   assert.match(settings.url(), /settings/);
   await settings.getByRole('heading', { name: '喵时 · 设置' }).waitFor({ timeout: 15000 });
   for (const section of ['休息提醒', '活跃判定', '外观与行为']) {
     await settings.getByText(section, { exact: true }).waitFor();
   }
+  const launchSwitch = settings.getByRole('switch', { name: '开机自启' });
+  assert.equal(await launchSwitch.getAttribute('aria-checked'), 'true');
   const soundSwitch = settings.getByRole('switch', { name: '提醒声音' });
   assert.equal(await soundSwitch.getAttribute('aria-checked'), 'true');
   await soundSwitch.click();
   await waitForAttribute(soundSwitch, 'aria-checked', 'false');
   await settings.getByRole('button', { name: /保存设置/ }).click();
   await settings.getByText(/设置已保存/).waitFor({ timeout: 10000 });
-  log('设置窗口修改提醒声音并保存成功');
+  log('从统计面板打开设置后统计窗关闭，修改提醒声音并保存成功');
   return settings;
 }
 
@@ -164,15 +171,19 @@ async function inspectDatabase(userDataDir) {
       assert.ok(tables.includes(name), `缺少数据表 ${name}`);
     }
     const settingsRows = db.exec(
-      'SELECT sound_enabled, always_on_top, paused, reminder_minutes FROM app_settings WHERE id = 1',
+      'SELECT sound_enabled, always_on_top, paused, reminder_minutes, launch_at_login FROM app_settings WHERE id = 1',
     );
     assert.ok(settingsRows[0], '缺少默认设置行');
-    assert.deepEqual(settingsRows[0].values[0], [0, 1, 0, 45]);
+    assert.deepEqual(settingsRows[0].values[0], [0, 1, 0, 45, 1]);
     const versions = db.exec('SELECT version FROM schema_migrations ORDER BY version')[0];
-    assert.deepEqual(versions.values.flat(), [1]);
+    assert.deepEqual(versions.values.flat(), [1, 2]);
     const windowRow = db.exec('SELECT x, y FROM window_state WHERE id = 1')[0].values[0];
     assert.equal(typeof windowRow[0], 'number');
     assert.equal(typeof windowRow[1], 'number');
+    const runtimeRows = db.exec(
+      'SELECT continuous_active_seconds FROM runtime_state WHERE id = 1',
+    )[0];
+    assert.equal(typeof runtimeRows.values[0][0], 'number');
   } finally {
     db.close();
   }
@@ -191,12 +202,20 @@ async function main() {
     const dashboard = await openDashboard(app, petPage);
     const settings = await verifySettings(app, dashboard);
 
-    await clickBackAndWaitClose(settings);
-    assert.equal(dashboard.isClosed(), false);
-    await dashboard.getByRole('heading', { name: DASHBOARD_HEADING }).waitFor();
-    log('设置窗口返回后统计面板仍打开');
+    const reopenedDashboardPromise = app.waitForEvent('window', { timeout: 15000 });
+    const settingsClosed = settings.waitForEvent('close', { timeout: 10000 });
+    await settings.getByRole('button', { name: '返回', exact: true }).click();
+    await settingsClosed;
+    const reopenedDashboard = await reopenedDashboardPromise;
+    await reopenedDashboard.waitForLoadState('domcontentloaded');
+    assert.match(reopenedDashboard.url(), /dashboard/);
+    await reopenedDashboard
+      .getByRole('heading', { name: DASHBOARD_HEADING })
+      .waitFor({ timeout: 15000 });
+    assert.equal(app.windows().length, 2, '设置返回后应只剩小猫窗与统计窗');
+    log('设置窗口点击返回后关闭设置并重新打开统计面板');
 
-    await clickBackAndWaitClose(dashboard);
+    await clickBackAndWaitClose(reopenedDashboard);
     assert.equal(petPage.isClosed(), false);
     await petPage.locator(CAT_SELECTOR).waitFor();
     log('统计面板返回后小猫窗口仍打开');
