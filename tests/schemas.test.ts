@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../src/shared/constants';
 import {
+  booleanSchema,
   dragStartPayloadSchema,
   parseSettings,
   parseSettingsSafe,
@@ -31,6 +32,7 @@ describe('settingsSchema', () => {
       { ...DEFAULT_SETTINGS, idleResetSeconds: 3601 },
       { ...DEFAULT_SETTINGS, petScale: 0.4 },
       { ...DEFAULT_SETTINGS, petScale: 2.1 },
+      { ...DEFAULT_SETTINGS, petAppearance: 'pink' },
       { ...DEFAULT_SETTINGS, alwaysOnTop: 'true' },
     ];
 
@@ -53,8 +55,9 @@ describe('settingsSchema', () => {
       snoozeMinutes: 60,
       idleResetSeconds: 3600,
       petScale: 2,
+      petAppearance: 'white',
       paused: true,
-    };
+    } as const;
     expect(parseSettings(boundaries)).toEqual(boundaries);
   });
 });
@@ -77,6 +80,14 @@ describe('拖拽与窗口校验', () => {
     expect(windowPositionSchema.parse({ x: 20000, y: 8000 })).toEqual({ x: 20000, y: 8000 });
     expect(() => windowPositionSchema.parse({ x: 1.5, y: 0 })).toThrow();
     expect(() => windowPositionSchema.parse({ x: '1', y: 0 })).toThrow();
+  });
+
+  it('布尔入参只接受 true/false', () => {
+    expect(booleanSchema.parse(true)).toBe(true);
+    expect(booleanSchema.parse(false)).toBe(false);
+    for (const invalid of [0, 1, 'true', null, undefined]) {
+      expect(() => booleanSchema.parse(invalid)).toThrow();
+    }
   });
 
   it('提醒动作枚举', () => {

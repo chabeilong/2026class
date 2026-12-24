@@ -14,18 +14,12 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const ELECTRON_PATH = require('electron');
 const DASHBOARD_HEADING = /喵时 · 今天也辛苦啦/;
 const DIALOGUES = [
-  '喵～今天也要加油呀！',
-  '摸我干嘛，快去学习啦～',
-  '喵呜，喝口水休息一下吧。',
-  '你点我一下，我就开心一下！',
-  '今天也要元气满满哦！',
-  '学习累了就看看我吧，喵～',
-  '别划水啦，我都看见啦！',
+  '工作累了就看看我吧，喵～',
   '喵？你在忙什么呀？',
-  '我在这儿陪着你呢～',
   '记得眨眨眼睛放松一下哦。',
-  '作业写完记得来找我玩！',
-  '喵喵喵～我是一只快乐的小猫。',
+  '今天锻炼肌肉了吗！',
+  '咪，强壮！人，也要强壮！',
+  '肌肉 ✧ω✧',
 ];
 const CAT_SELECTOR = 'button[data-pet-hit="true"]';
 const REQUIRED_TABLES = [
@@ -117,6 +111,20 @@ async function openDashboard(app, petPage) {
   return dashboard;
 }
 
+async function verifyAppearance(dashboard, petPage) {
+  await dashboard.getByRole('button', { name: '形象切换', exact: true }).click();
+  await dashboard.getByRole('dialog', { name: '形象切换' }).waitFor({ timeout: 10000 });
+  const powerCat = dashboard.getByRole('button', { name: '力猫', exact: true });
+  const dazedCat = dashboard.getByRole('button', { name: '呆猫', exact: true });
+  assert.equal(await powerCat.getAttribute('aria-pressed'), 'true', '默认形象应为力猫');
+  await dazedCat.click();
+  await waitForAttribute(dazedCat, 'aria-pressed', 'true');
+  await petPage.locator('svg[data-appearance="black"]').waitFor({ timeout: 5000 });
+  await dashboard.getByRole('button', { name: '关闭', exact: true }).click();
+  await dashboard.getByRole('dialog', { name: '形象切换' }).waitFor({ state: 'detached' });
+  log('形象切换卡片展示三种形象，切换呆猫后小猫实时更新');
+}
+
 async function verifySettings(app, dashboard) {
   const settingsPromise = app.waitForEvent('window', { timeout: 15000 });
   const dashboardClosed = dashboard.waitForEvent('close', { timeout: 10000 });
@@ -171,12 +179,12 @@ async function inspectDatabase(userDataDir) {
       assert.ok(tables.includes(name), `缺少数据表 ${name}`);
     }
     const settingsRows = db.exec(
-      'SELECT sound_enabled, always_on_top, paused, reminder_minutes, launch_at_login FROM app_settings WHERE id = 1',
+      'SELECT sound_enabled, always_on_top, paused, reminder_minutes, launch_at_login, pet_appearance FROM app_settings WHERE id = 1',
     );
     assert.ok(settingsRows[0], '缺少默认设置行');
-    assert.deepEqual(settingsRows[0].values[0], [0, 1, 0, 45, 1]);
+    assert.deepEqual(settingsRows[0].values[0], [0, 1, 0, 45, 1, 'black']);
     const versions = db.exec('SELECT version FROM schema_migrations ORDER BY version')[0];
-    assert.deepEqual(versions.values.flat(), [1, 2]);
+    assert.deepEqual(versions.values.flat(), [1, 2, 3]);
     const windowRow = db.exec('SELECT x, y FROM window_state WHERE id = 1')[0].values[0];
     assert.equal(typeof windowRow[0], 'number');
     assert.equal(typeof windowRow[1], 'number');
@@ -200,6 +208,7 @@ async function main() {
     log('小猫悬浮窗启动成功');
 
     const dashboard = await openDashboard(app, petPage);
+    await verifyAppearance(dashboard, petPage);
     const settings = await verifySettings(app, dashboard);
 
     const reopenedDashboardPromise = app.waitForEvent('window', { timeout: 15000 });

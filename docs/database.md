@@ -1,6 +1,6 @@
 # 喵时 · 数据库设计
 
-> 最后更新：2026-12-23  
+> 最后更新：2026-12-25  
 > 对应代码：`src/main/db/`、`src/shared/types.ts`、`scripts/pack-win.mjs`
 
 ## 1. 选型说明
@@ -23,7 +23,7 @@
 - 之所以默认改为 exe 同级 `data` 目录：部分教室/公共环境在重启后会还原 C 盘用户目录（AppData），导致历史活跃记录丢失；把应用文件夹放在不会被还原的磁盘（如 F 盘）即可长期保留统计。
 - `release/MiaoTime-win32-x64.zip` 打包时会排除 `data/`，避免把个人统计随交付包分享出去。
 
-## 2. 表结构（schema migration version 1）
+## 2. 表结构（schema migration version 3）
 
 ### 2.1 `schema_migrations`（迁移记录）
 
@@ -60,18 +60,19 @@
 
 ### 2.4 `app_settings`（设置单行表，`id = 1`）
 
-| 列                   | 类型    | 默认值 | 约束 / 范围                                 |
-| -------------------- | ------- | ------ | ------------------------------------------- |
-| `id`                 | INTEGER | 1      | PRIMARY KEY CHECK (id = 1)                  |
-| `reminder_minutes`   | INTEGER | 45     | CHECK 10–180                                |
-| `snooze_minutes`     | INTEGER | 5      | CHECK 1–60                                  |
-| `idle_reset_seconds` | INTEGER | 300    | CHECK 60–3600                               |
-| `launch_at_login`    | INTEGER | 1      | CHECK IN (0, 1)；迁移 v2 同步旧库默认值为 1 |
-| `always_on_top`      | INTEGER | 1      | CHECK IN (0, 1)                             |
-| `pet_scale`          | REAL    | 1      | CHECK 0.5–2                                 |
-| `sound_enabled`      | INTEGER | 1      | CHECK IN (0, 1)                             |
-| `paused`             | INTEGER | 0      | CHECK IN (0, 1)                             |
-| `updated_at`         | TEXT    | —      | NOT NULL ISO 时间戳                         |
+| 列                   | 类型    | 默认值 | 约束 / 范围                                                       |
+| -------------------- | ------- | ------ | ----------------------------------------------------------------- |
+| `id`                 | INTEGER | 1      | PRIMARY KEY CHECK (id = 1)                                        |
+| `reminder_minutes`   | INTEGER | 45     | CHECK 10–180                                                      |
+| `snooze_minutes`     | INTEGER | 5      | CHECK 1–60                                                        |
+| `idle_reset_seconds` | INTEGER | 300    | CHECK 60–3600                                                     |
+| `launch_at_login`    | INTEGER | 1      | CHECK IN (0, 1)；迁移 v2 同步旧库默认值为 1                       |
+| `always_on_top`      | INTEGER | 1      | CHECK IN (0, 1)                                                   |
+| `pet_scale`          | REAL    | 1      | CHECK 0.5–2                                                       |
+| `pet_appearance`     | TEXT    | orange | CHECK IN (orange, white, black)；迁移 v3 新增，对应力猫/萌猫/呆猫 |
+| `sound_enabled`      | INTEGER | 1      | CHECK IN (0, 1)                                                   |
+| `paused`             | INTEGER | 0      | CHECK IN (0, 1)                                                   |
+| `updated_at`         | TEXT    | —      | NOT NULL ISO 时间戳                                               |
 
 Zod Schema 位于 `src/shared/schemas.ts`，IPC 保存前先做同样范围校验，数据库 CHECK 约束作为第二道防线。
 
@@ -119,10 +120,11 @@ MiaoRepository
 
 ## 4. 迁移与初始化
 
-- `src/main/db/schema.ts` 定义 `MIGRATIONS`（当前 version 1 `init` + version 2 `runtime-state-and-default-auto-launch`），包含建表、索引与数据调整。
+- `src/main/db/schema.ts` 定义 `MIGRATIONS`（当前 version 1 `init` + version 2 `runtime-state-and-default-auto-launch` + version 3 `pet-appearance`），包含建表、索引与数据调整。
 - version 2 内容：新建 `runtime_state` 表；补齐默认 `app_settings` 行并把旧库 `launch_at_login` 统一更新为 1（仅执行一次，用户之后仍可在设置页关闭自启）。
-- `src/main/db/migrate.ts` 启动时创建 `schema_migrations`，读取已应用版本，逐个在事务中执行未应用迁移并写入版本记录；重复启动幂等。
-- 如需后续结构变更（例如按应用统计），新增 version 3 迁移，不要修改已发布的 version 1/2 SQL。
+- version 3 内容：为 `app_settings` 增加 `pet_appearance` 列（TEXT，默认 `'orange'`，CHECK 仅允许 `orange` / `white` / `black`），旧库已有设置行保留，形象默认为力猫。
+- `src/main/db/migrate.ts` 启动时用 `schema.ts` 导出的 `SCHEMA_MIGRATIONS_SQL` 确保 `schema_migrations` 表存在，读取已应用版本，逐个在事务中执行未应用迁移并写入版本记录；重复启动幂等。`CREATE ... IF NOT EXISTS` 类迁移天然幂等；`ALTER TABLE` 类迁移（如 v3 的 `pet_appearance`）通过 `isApplied` 钩子检查结构是否已存在，已存在时只补记版本号，不会因重复执行而报错。
+- 如需后续结构变更（例如按应用统计），新增 version 4 迁移，不要修改已发布的 version 1/2/3 SQL。
 
 ## 5. 持久化与损坏恢复
 
@@ -133,7 +135,7 @@ MiaoRepository
 
 ## 6. 扩展规划（未实现，留作后续）
 
-1. **按应用统计**：新增 `app_usage_daily(app_id TEXT, date_key TEXT, active_seconds INTEGER, PRIMARY KEY(app_id, date_key))`，通过 migration version 3 加表，保留现有 `usage_daily` 记录整机活跃。
+1. **按应用统计**：新增 `app_usage_daily(app_id TEXT, date_key TEXT, active_seconds INTEGER, PRIMARY KEY(app_id, date_key))`，通过 migration version 4 加表，保留现有 `usage_daily` 记录整机活跃。
 2. **每日目标/成就**：新增 `daily_goals`、`achievements` 表。
 3. **提醒记录面板**：`reminder_log` 已具备 action 与 date_key 索引，可直接聚合展示。
 4. **切换到 better-sqlite3/Postgres**：保持 `MiaoRepository` 接口不变即可替换适配层。

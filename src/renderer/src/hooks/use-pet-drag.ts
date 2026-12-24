@@ -1,3 +1,4 @@
+import { DOUBLE_CLICK_WINDOW_MS, SINGLE_CLICK_DELAY_MS } from '@shared/constants';
 import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -12,6 +13,7 @@ import { bridge } from '../lib/bridge';
 export interface UsePetDragOptions {
   onSingleClick: () => void;
   onDoubleClick: () => void;
+  clicksEnabled?: boolean;
 }
 
 export interface PetDragHandlers {
@@ -28,8 +30,6 @@ export interface PetDragState {
 }
 
 const DRAG_THRESHOLD_PX = 4;
-const DOUBLE_CLICK_WINDOW_MS = 500;
-const SINGLE_CLICK_DELAY_MS = DOUBLE_CLICK_WINDOW_MS + 20;
 
 export function usePetDrag(options: UsePetDragOptions): PetDragState {
   const [dragging, setDragging] = useState(false);
@@ -97,6 +97,11 @@ export function usePetDrag(options: UsePetDragOptions): PetDragState {
         draggingRef.current = false;
         setDragging(false);
         void bridge.dragEnd();
+        return;
+      }
+      if (callbacksRef.current.clicksEnabled === false) {
+        clearSingleClickTimer();
+        lastClickAtRef.current = 0;
         return;
       }
       const now = Date.now();

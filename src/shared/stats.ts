@@ -98,6 +98,7 @@ export function getWeekSummary(
       date,
       label: getWeekDayLabel(index),
       activeSeconds,
+      isToday: date === todayKey,
     };
   });
   const weekActiveSeconds = weekDays.reduce((total, day) => total + day.activeSeconds, 0);

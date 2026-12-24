@@ -1,13 +1,15 @@
 import { app, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 
 import { IPC_CHANNELS } from '../shared/channels';
-import { dragStartPayloadSchema, parseSettings } from '../shared/schemas';
+import { booleanSchema, dragStartPayloadSchema, parseSettings } from '../shared/schemas';
 import type { DragStartPayload, Settings } from '../shared/types';
 import { logger } from './logger';
 import type { TrackerService } from './services/tracker-service';
 
 export interface IpcDependencies {
   trackerService: TrackerService;
+  saveSettings: (settings: Settings) => Promise<Settings>;
+  resetSettings: () => Promise<Settings>;
   openDashboard: () => void;
   openSettings: (sender: WebContents) => void;
   goBack: (sender: WebContents) => void;
@@ -15,7 +17,6 @@ export interface IpcDependencies {
   startPetDrag: (payload: DragStartPayload) => void;
   endPetDrag: () => void;
   showPetContextMenu: () => void;
-  onSettingsSaved: (settings: Settings) => void;
 }
 
 export function registerIpcHandlers(dependencies: IpcDependencies): void {
@@ -30,16 +31,10 @@ export function registerIpcHandlers(dependencies: IpcDependencies): void {
 
   ipcMain.handle(IPC_CHANNELS.saveSettings, (_event: IpcMainInvokeEvent, raw: unknown) => {
     const settings = parseSettings(raw);
-    const saved = dependencies.trackerService.saveSettings(settings);
-    dependencies.onSettingsSaved(saved);
-    return saved;
+    return dependencies.saveSettings(settings);
   });
 
-  ipcMain.handle(IPC_CHANNELS.resetSettings, () => {
-    const saved = dependencies.trackerService.resetSettings();
-    dependencies.onSettingsSaved(saved);
-    return saved;
-  });
+  ipcMain.handle(IPC_CHANNELS.resetSettings, () => dependencies.resetSettings());
 
   ipcMain.handle(IPC_CHANNELS.dragStart, (_event: IpcMainInvokeEvent, raw: unknown) => {
     const payload = dragStartPayloadSchema.parse(raw);
@@ -52,10 +47,7 @@ export function registerIpcHandlers(dependencies: IpcDependencies): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.setIgnoreMouseEvents, (_event: IpcMainInvokeEvent, raw: unknown) => {
-    if (typeof raw !== 'boolean') {
-      throw new Error('setIgnoreMouseEvents 参数必须为布尔值');
-    }
-    dependencies.setPetIgnoreMouseEvents(raw);
+    dependencies.setPetIgnoreMouseEvents(booleanSchema.parse(raw));
   });
 
   ipcMain.handle(IPC_CHANNELS.showPetContextMenu, () => {

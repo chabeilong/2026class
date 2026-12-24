@@ -112,7 +112,22 @@ export function createPreviewBridge(): MiaoBridge {
     getHistory: () => Promise.resolve(createPreviewHistory(Date.now())),
     getSettings: () => Promise.resolve(settings),
     saveSettings: (next) => {
+      const wasPaused = settings.paused;
+      const resuming = wasPaused && !next.paused;
+      let keepContinuous = false;
+      if (resuming && typeof window.confirm === 'function') {
+        keepContinuous = window.confirm('是否继续上次的时间？');
+      }
       emitSettings(next);
+      if (resuming) {
+        const continuous = keepContinuous ? snapshot.continuousActiveSeconds : 0;
+        emitSnapshot({
+          ...snapshot,
+          paused: false,
+          continuousActiveSeconds: continuous,
+          nextReminderInSeconds: Math.max(0, settings.reminderMinutes * 60 - continuous),
+        });
+      }
       return Promise.resolve(settings);
     },
     resetSettings: () => {

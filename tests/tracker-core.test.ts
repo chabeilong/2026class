@@ -55,39 +55,50 @@ describe('tracker-core 基础采样', () => {
 });
 
 describe('tracker-core 空闲与暂停', () => {
-  it('超过空闲阈值但未达重置阈值：不计时但不清零连续计时', () => {
+  it('空闲但未达重置阈值：屏幕亮着仍计入活跃时长且不清零连续计时', () => {
     const started = tick(createTrackerState(BASE), BASE);
     const idle = tick(started.state, BASE + TICK_MS, { idleSeconds: 60 });
-    expect(idle.activeDeltaSeconds).toBe(0);
-    expect(idle.isActive).toBe(false);
+    expect(idle.activeDeltaSeconds).toBe(5);
+    expect(idle.isActive).toBe(true);
     expect(idle.idleReset).toBe(false);
     expect(idle.resetContinuous).toBe(false);
-    expect(idle.state.activeSecondsToday).toBe(0);
+    expect(idle.state.activeSecondsToday).toBe(5);
   });
 
-  it('达到空闲重置阈值：标记 idleReset 并要求重置连续计时', () => {
+  it('达到空闲重置阈值：仍计入活跃时长，但标记 idleReset 并要求重置连续计时', () => {
     const started = tick(createTrackerState(BASE), BASE);
     const result = tick(started.state, BASE + TICK_MS, { idleSeconds: 300 });
     expect(result.idleReset).toBe(true);
     expect(result.resetContinuous).toBe(true);
-    expect(result.activeDeltaSeconds).toBe(0);
+    expect(result.activeDeltaSeconds).toBe(5);
+    expect(result.state.activeSecondsToday).toBe(5);
   });
 
-  it('支持自定义空闲阈值', () => {
+  it('空闲 8 分钟达到自定义重置阈值时重置连续计时但仍计入活跃时长', () => {
     const started = tick(createTrackerState(BASE), BASE);
-    const result = tick(started.state, BASE + TICK_MS, {
-      idleSeconds: 30,
-      idleThresholdSeconds: 20,
+    const stillCounting = tick(started.state, BASE + TICK_MS, {
+      idleSeconds: 479,
+      idleResetSeconds: 480,
     });
-    expect(result.activeDeltaSeconds).toBe(0);
+    expect(stillCounting.activeDeltaSeconds).toBe(5);
+    expect(stillCounting.resetContinuous).toBe(false);
+    const cold = tick(stillCounting.state, BASE + TICK_MS * 2, {
+      idleSeconds: 480,
+      idleResetSeconds: 480,
+    });
+    expect(cold.activeDeltaSeconds).toBe(5);
+    expect(cold.idleReset).toBe(true);
+    expect(cold.resetContinuous).toBe(true);
   });
 
-  it('暂停统计期间不累计并重置连续计时', () => {
+  it('暂停统计期间不累计但冻结连续计时，等待恢复时决定是否继续', () => {
     const started = tick(createTrackerState(BASE), BASE);
-    const paused = tick(started.state, BASE + TICK_MS, { paused: true });
+    const active = tick(started.state, BASE + TICK_MS);
+    expect(active.state.activeSecondsToday).toBe(5);
+    const paused = tick(active.state, BASE + TICK_MS * 2, { paused: true, idleSeconds: 999 });
     expect(paused.activeDeltaSeconds).toBe(0);
-    expect(paused.resetContinuous).toBe(true);
-    expect(paused.state.activeSecondsToday).toBe(0);
+    expect(paused.resetContinuous).toBe(false);
+    expect(paused.state.activeSecondsToday).toBe(5);
   });
 });
 

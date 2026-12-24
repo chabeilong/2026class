@@ -1,4 +1,4 @@
-import { DEFAULT_IDLE_THRESHOLD_SECONDS, MAX_DELTA_MS } from './constants';
+import { MAX_DELTA_MS } from './constants';
 import { getDateKey } from './stats';
 
 export interface TrackerCoreState {
@@ -12,7 +12,6 @@ export interface TrackerCoreState {
 export interface TrackerTickInput {
   now: number;
   idleSeconds: number;
-  idleThresholdSeconds?: number;
   idleResetSeconds: number;
   paused: boolean;
 }
@@ -59,10 +58,10 @@ export function applyTrackerEvent(state: TrackerCoreState, event: TrackerEvent):
 export function tickTracker(state: TrackerCoreState, input: TrackerTickInput): TrackerTickResult {
   const nextDateKey = getDateKey(input.now);
   const dateChanged = nextDateKey !== state.dateKey;
-  const idleThreshold = input.idleThresholdSeconds ?? DEFAULT_IDLE_THRESHOLD_SECONDS;
   const idleCold = input.idleSeconds >= input.idleResetSeconds;
   const inactiveBySystem = input.paused || state.locked || state.suspended;
-  const isActive = !inactiveBySystem && !idleCold && input.idleSeconds < idleThreshold;
+  const isActive = !inactiveBySystem;
+  const paused = input.paused;
 
   const rawDeltaMs = state.lastTickAt === null ? 0 : input.now - state.lastTickAt;
   const deltaMs = Number.isFinite(rawDeltaMs) ? Math.min(Math.max(rawDeltaMs, 0), MAX_DELTA_MS) : 0;
@@ -82,6 +81,6 @@ export function tickTracker(state: TrackerCoreState, input: TrackerTickInput): T
     dateChanged,
     idleReset: idleCold,
     isActive,
-    resetContinuous: inactiveBySystem || idleCold,
+    resetContinuous: !paused && (state.locked || state.suspended || idleCold),
   };
 }

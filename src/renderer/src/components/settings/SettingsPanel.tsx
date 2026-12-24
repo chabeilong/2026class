@@ -168,7 +168,7 @@ export function SettingsPanel() {
             <div>
               <h2 className="text-[15px] font-extrabold text-ink">活跃判定</h2>
               <p className="text-[11px] font-semibold text-muted">
-                用鼠标或键盘操作电脑时视为活跃，空闲超过 60 秒将暂停计入活跃时长。
+                只要屏幕亮着（未锁屏、未休眠、未暂停）就计入活跃时长；离开达到下方时长后连续活跃计时从头开始。
               </p>
             </div>
           </div>
@@ -228,7 +228,7 @@ export function SettingsPanel() {
           <SettingSwitchRow
             id="setting-paused"
             label="暂停统计"
-            description="暂停后不再累计活跃时长，也不会触发休息提醒。"
+            description="暂停后不再累计活跃时长，也不会触发休息提醒；恢复时会询问是否继续上次的剩余时间。"
             checked={form.paused}
             onCheckedChange={(checked) => patchForm({ paused: checked })}
           />

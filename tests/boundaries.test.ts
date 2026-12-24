@@ -27,19 +27,17 @@ function extractImportSpecifiers(source: string): string[] {
   const specifiers: string[] = [];
   const fromPattern = /from\s+['"]([^'"]+)['"]/g;
   const sideEffectPattern = /import\s+['"]([^'"]+)['"]/g;
-  let match = fromPattern.exec(source);
-  while (match) {
-    if (match[1]) {
-      specifiers.push(match[1]);
+  const dynamicImportPattern = /\bimport\s*\(\s*['"]([^'"]+)['"]/g;
+  const requirePattern = /\brequire\s*\(\s*['"]([^'"]+)['"]/g;
+  const patterns = [fromPattern, sideEffectPattern, dynamicImportPattern, requirePattern];
+  for (const pattern of patterns) {
+    let match = pattern.exec(source);
+    while (match) {
+      if (match[1]) {
+        specifiers.push(match[1]);
+      }
+      match = pattern.exec(source);
     }
-    match = fromPattern.exec(source);
-  }
-  match = sideEffectPattern.exec(source);
-  while (match) {
-    if (match[1]) {
-      specifiers.push(match[1]);
-    }
-    match = sideEffectPattern.exec(source);
   }
   return specifiers;
 }

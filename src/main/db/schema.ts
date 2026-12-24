@@ -1,8 +1,16 @@
+import type { AppDatabase } from './client';
+
 export interface Migration {
   version: number;
   name: string;
   sql: string;
+  /** 结构已存在（例如列已由手工导入建立）时返回 true，迁移只补记版本号，保证幂等。 */
+  isApplied?: (database: AppDatabase) => boolean;
 }
+
+/** 迁移记录表：由迁移器在执行任何迁移之前创建，DDL 统一放在本文件。 */
+export const SCHEMA_MIGRATIONS_SQL =
+  'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);';
 
 const INIT_SQL = `
 CREATE TABLE IF NOT EXISTS usage_daily (
@@ -57,6 +65,18 @@ VALUES (1, 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 UPDATE app_settings SET launch_at_login = 1 WHERE id = 1;
 `;
 
+const PET_APPEARANCE_SQL = `
+ALTER TABLE app_settings
+ADD COLUMN pet_appearance TEXT NOT NULL DEFAULT 'orange'
+CHECK (pet_appearance IN ('orange', 'white', 'black'));
+`;
+
+function hasPetAppearanceColumn(database: AppDatabase): boolean {
+  return database
+    .query('PRAGMA table_info(app_settings)')
+    .some((row) => row.name === 'pet_appearance');
+}
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
@@ -67,5 +87,11 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 2,
     name: 'runtime-state-and-default-auto-launch',
     sql: RUNTIME_STATE_AND_AUTO_LAUNCH_SQL,
+  },
+  {
+    version: 3,
+    name: 'pet-appearance',
+    sql: PET_APPEARANCE_SQL,
+    isApplied: hasPetAppearanceColumn,
   },
 ];

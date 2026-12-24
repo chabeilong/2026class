@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   IDLE_RESET_SECONDS_MAX,
   IDLE_RESET_SECONDS_MIN,
+  PET_APPEARANCE_IDS,
   PET_SCALE_MAX,
   PET_SCALE_MIN,
   REMINDER_MINUTES_MAX,
@@ -20,6 +21,7 @@ export const settingsSchema = z
     launchAtLogin: z.boolean(),
     alwaysOnTop: z.boolean(),
     petScale: z.number().min(PET_SCALE_MIN).max(PET_SCALE_MAX),
+    petAppearance: z.enum(PET_APPEARANCE_IDS),
     soundEnabled: z.boolean(),
     paused: z.boolean(),
   })
@@ -31,6 +33,8 @@ export const dragStartPayloadSchema = z
     offsetY: z.number().finite(),
   })
   .strict();
+
+export const booleanSchema = z.boolean();
 
 export const reminderActionSchema = z.enum(['shown', 'snoozed', 'dismissed']);
 

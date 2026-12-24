@@ -1,5 +1,7 @@
-import { Cat, Settings } from 'lucide-react';
+import { Cat, Palette, Settings } from 'lucide-react';
+import { useState } from 'react';
 
+import { AppearanceCard } from '../components/dashboard/AppearanceCard';
 import { HistoryList } from '../components/dashboard/HistoryList';
 import { StatCards } from '../components/dashboard/StatCards';
 import { WeekChart } from '../components/dashboard/WeekChart';
@@ -15,6 +17,7 @@ export function DashboardView() {
   const refreshKey = `${snapshot?.todayActiveSeconds ?? 0}:${snapshot?.todayReminderCount ?? 0}`;
   const history = useHistory(refreshKey);
   const paused = snapshot?.paused ?? false;
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
 
   return (
     <main className="min-h-screen px-5 py-6 sm:px-8">
@@ -35,6 +38,16 @@ export function DashboardView() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setAppearanceOpen(true);
+              }}
+            >
+              <Palette className="h-4 w-4" aria-hidden="true" />
+              形象切换
+            </Button>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1.5 text-xs font-extrabold shadow-sticker-sm ${
                 paused ? 'bg-sand' : 'bg-mint'
@@ -92,6 +105,13 @@ export function DashboardView() {
           <HistoryList history={history} />
         </Card>
       </div>
+      {appearanceOpen ? (
+        <AppearanceCard
+          onClose={() => {
+            setAppearanceOpen(false);
+          }}
+        />
+      ) : null}
     </main>
   );
 }

@@ -107,7 +107,7 @@ describe('TrackerService 连续活跃与提醒', () => {
     expect(harness.snapshots.length).toBeGreaterThan(540);
   });
 
-  it('空闲 60 秒不计时但保留连续活跃，空闲 300 秒重置连续活跃', async () => {
+  it('屏幕亮着时即使空闲也计入活跃时长，空闲达到重置阈值只重置连续活跃', async () => {
     const start = new Date(2026, 11, 23, 10, 0, 0).getTime();
     const harness = await createHarness(start);
     harness.service.sample(start);
@@ -120,20 +120,66 @@ describe('TrackerService 连续活跃与提醒', () => {
     harness.setNow(start + 10_000);
     harness.setIdle(60);
     const shortIdle = harness.service.sample(start + 10_000);
-    expect(shortIdle.todayActiveSeconds).toBe(5);
-    expect(shortIdle.continuousActiveSeconds).toBe(5);
+    expect(shortIdle.todayActiveSeconds).toBe(10);
+    expect(shortIdle.continuousActiveSeconds).toBe(10);
 
     harness.setNow(start + 15_000);
     harness.setIdle(300);
     const longIdle = harness.service.sample(start + 15_000);
-    expect(longIdle.todayActiveSeconds).toBe(5);
+    expect(longIdle.todayActiveSeconds).toBe(15);
     expect(longIdle.continuousActiveSeconds).toBe(0);
 
     harness.setNow(start + 20_000);
     harness.setIdle(0);
     const resumed = harness.service.sample(start + 20_000);
-    expect(resumed.todayActiveSeconds).toBe(10);
+    expect(resumed.todayActiveSeconds).toBe(20);
     expect(resumed.continuousActiveSeconds).toBe(5);
+  });
+
+  it('暂停统计保留连续活跃，恢复时选择继续则接着上次剩余时间，选择重新开始则归零', async () => {
+    const start = new Date(2026, 11, 23, 10, 0, 0).getTime();
+    const harness = await createHarness(start);
+    harness.service.sample(start);
+
+    harness.setNow(start + 5000);
+    const active = harness.service.sample(start + 5000);
+    expect(active.todayActiveSeconds).toBe(5);
+    expect(active.continuousActiveSeconds).toBe(5);
+
+    harness.setNow(start + 6000);
+    harness.service.saveSettings({ ...DEFAULT_SETTINGS, paused: true });
+    expect(harness.service.getSnapshot(start + 6000).continuousActiveSeconds).toBe(5);
+
+    harness.setNow(start + 11_000);
+    const pausedSample = harness.service.sample(start + 11_000);
+    expect(pausedSample.todayActiveSeconds).toBe(5);
+    expect(pausedSample.continuousActiveSeconds).toBe(5);
+
+    harness.setNow(start + 12_000);
+    harness.service.saveSettings({ ...DEFAULT_SETTINGS, paused: false }, start + 12_000, {
+      keepContinuousOnResume: true,
+    });
+    harness.setNow(start + 17_000);
+    const continued = harness.service.sample(start + 17_000);
+    expect(continued.todayActiveSeconds).toBe(10);
+    expect(continued.continuousActiveSeconds).toBe(10);
+
+    harness.setNow(start + 18_000);
+    harness.service.saveSettings({ ...DEFAULT_SETTINGS, paused: true }, start + 18_000);
+    harness.setNow(start + 23_000);
+    const pausedAgain = harness.service.sample(start + 23_000);
+    expect(pausedAgain.todayActiveSeconds).toBe(10);
+    expect(pausedAgain.continuousActiveSeconds).toBe(10);
+
+    harness.setNow(start + 24_000);
+    harness.service.saveSettings({ ...DEFAULT_SETTINGS, paused: false }, start + 24_000, {
+      keepContinuousOnResume: false,
+    });
+    expect(harness.service.getSnapshot(start + 24_000).continuousActiveSeconds).toBe(0);
+    harness.setNow(start + 29_000);
+    const restarted = harness.service.sample(start + 29_000);
+    expect(restarted.todayActiveSeconds).toBe(15);
+    expect(restarted.continuousActiveSeconds).toBe(5);
   });
 
   it('锁屏与休眠事件暂停计时并重置连续活跃', async () => {

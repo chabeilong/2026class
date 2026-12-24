@@ -1,6 +1,6 @@
 # 喵时 · 架构与分层设计
 
-> 最后更新：2026-12-23  
+> 最后更新：2026-12-25
 > 对应代码：`src/main`、`src/preload`、`src/renderer`、`src/shared`、`scripts/`
 
 ## 1. 架构选型
@@ -123,7 +123,7 @@ views/components/hooks → lib/bridge(window.miao) → preload → ipc → servi
 
 流程：
 
-1. 小猫可见按钮 `pointerdown`（仅左键）：`preventDefault()`、记录 `pointerId`、指针坐标 `(clientX, clientY)` 并 `setPointerCapture`
+1. 小猫可见按钮 `pointerdown`（仅左键）：`preventDefault()`、记录 `pointerId`、指针坐标 `(clientX, clientY)` 并 `setPointerCapture`；底部计时器进度环也接入同一套拖拽事件（`clicksEnabled: false`，只拖动不触发单击/双击），作为小猫被拖到屏幕上边缘外时的兜底把手
 2. `pointermove` 位移超过 `DRAG_THRESHOLD_PX = 4`：进入拖拽态，清空单击/双击计时；调用 `bridge.dragStart({ offsetX, offsetY })`（按下瞬间在窗口内的偏移）
 3. 主进程 `PetDragController.start(payload)`：启动约 16ms 定时器，读取 `screen.getCursorScreenPoint()`，执行 `window.setPosition(cursor.x - offsetX, cursor.y - offsetY)`，**不做任何边界钳制**；同时临时关闭点击穿透
 4. `pointerup` / `pointercancel`：调用 `bridge.dragEnd()`；主进程停止定时器，将当前窗口位置原样写入 `window_state(x, y)` 并 flush
@@ -141,30 +141,30 @@ views/components/hooks → lib/bridge(window.miao) → preload → ipc → servi
 
 - 渲染层监听 `pointermove`，`document.elementFromPoint` 判断是否命中 `[data-pet-hit="true"]`
 - 未命中调用 `bridge.setIgnoreMouseEvents(true)`（主进程 `setIgnoreMouseEvents(true, { forward: true })`），命中则关闭穿透
-- 只有小猫可见按钮 `data-pet-hit="true"`，气泡按钮可点击区域由 DOM 命中
+- 小猫可见按钮与底部计时器进度环 `data-pet-hit="true"`，气泡按钮可点击区域由 DOM 命中
 
 ## 6. 采样、提醒与持久化
 
 常量（`src/shared/constants.ts`）：
 
 - `TICK_MS = 5000`，`SAVE_INTERVAL_MS = 60000`，`MAX_DELTA_MS = 15000`（`TICK_MS * 3`）
-- 空闲阈值 60 秒，空闲重置 300 秒，提醒间隔默认 45 分钟（10–180），稍后提醒默认 5 分钟（1–60）
+- 屏幕亮着（未锁屏、未休眠、未暂停）即计入活跃时长，不再使用 60 秒空闲阈值；空闲重置默认 300 秒（可调 60–3600，用户可设为 8 分钟），提醒间隔默认 45 分钟（10–180），稍后提醒默认 5 分钟（1–60）
 - 范围：`pet_scale` 0.5–2；提示音 10 秒间隔，提醒气泡超时 60 秒
 
 流程：
 
 1. `startTimerLoop` 每 5 秒调用 `TrackerService.sample(now)`，其余秒调用 `emitSnapshot(now)` 广播倒计时
-2. `getSystemIdleTime() < idleThresholdSeconds` 且未锁屏未休眠 → 累加 `min(delta, MAX_DELTA_MS)` 到今日 `usage_daily` 与连续活跃
+2. 未锁屏、未休眠、未暂停（屏幕亮着）→ 累加 `min(delta, MAX_DELTA_MS)` 到今日 `usage_daily` 与连续活跃，与鼠标键盘空闲时长无关
 3. 监听 `lock-screen`、`unlock-screen`、`suspend`、`resume`：事件时暂停/重置时间戳；恢复时重置时间戳避免补计离开时长
 4. 连续活跃达到提醒间隔 → 触发一次：系统 `Notification`（标题「喵时提醒」）+ 广播 `petState: 'reminding'` + 记录 `reminder_log(shown)`；随后重置连续计时
 5. 稍后提醒：推迟 `snoozeMinutes` 并记录 `snoozed`；知道啦：连续活跃归零、记录 `dismissed`
-6. 空闲达到 `idleResetSeconds` → 连续活跃归零；暂停统计时不计时
+6. 空闲达到 `idleResetSeconds` → 仅连续活跃归零（活跃时长仍继续累计）；暂停统计时不计时并冻结连续活跃与稍后提醒，恢复时弹出「是否继续上次的时间？」（是：接着暂停前剩余时间继续；否：重新计时归零），设置页与托盘恢复共用同一流程
 7. 跨天：`date_key` 按本地日期变化自动写入新行；每 60 秒与退出（`before-quit`）flush 数据库
 8. 计时继承：今日活跃时长在启动时从 `usage_daily` 读回；当前连续活跃秒数与最近 flush 时间写入 `runtime_state`。重启时按真实世界时间连续计算：`total = continuous_active_seconds + (now - updated_at)/1000`，再对 `reminderMinutes * 60` 取模作为连续活跃秒数，从而关闭应用期间倒计时照常流逝并扣除（例如退出时剩余 43′27″，关闭 5 分钟后重开显示 38′27″；跨过完整提醒周期则按周期顺延）。应用运行中空闲达到 `idleResetSeconds`、锁屏/休眠/暂停仍会清零并立即落盘。
 
 ### 端到端测试
 
-- `e2e/app.e2e.mjs`（`npm run test:e2e`）：在隔离 `--user-data-dir` 下启动真实 Electron，验证小猫台词、双击打开统计、从统计打开设置后统计窗关闭、设置保存、设置返回后重新打开统计面板、统计返回后小猫仍在、退出后校验 SQLite（6 张表、迁移版本 2、默认开机自启与保存设置）
+- `e2e/app.e2e.mjs`（`npm run test:e2e`）：在隔离 `--user-data-dir` 下启动真实 Electron，验证小猫台词、双击打开统计、形象切换卡片切换呆猫并实时生效、从统计打开设置后统计窗关闭、设置保存、设置返回后重新打开统计面板、统计返回后小猫仍在、退出后校验 SQLite（6 张表、迁移版本 3、默认开机自启、保存形象与设置）
 - `npm run verify:full` = `verify` + `test:e2e`
 
 ## 7. 界面与交互设计
@@ -201,7 +201,7 @@ npm run pack:win
 - 运行时无原生模块、无外部 CDN、无网络下载；Electron 运行时复用已组装版本，重建时只更新 `resources/app`（避免大批量删除已有目录）
 - 资源与数据路径：`__dirname` 相对定位 preload/renderer；`app.getAppPath()` 定位图标与 `node_modules/sql.js`；数据优先写 exe 同级 `data/miao-time.db`（`src/main/data-path.ts`，不可写回退 userData）；无写死路径/用户名/盘符
 - 兼容中文用户名与含空格/中文路径；zip 使用 UTF-8 文件名标志，Windows 自带解压与 `Expand-Archive` 均可正常解压
-- 端到端测试 `e2e/app.e2e.mjs` 使用 playwright-core 驱动真实 Electron 窗口（`npm run test:e2e`）：启动、单击台词、双击统计、设置保存、逐级返回、关闭后校验 sqlite；`playwright-core` 与 `resedit` 均为 devDependency，不进入运行时
+- 端到端测试 `e2e/app.e2e.mjs` 使用 playwright-core 驱动真实 Electron 窗口（`npm run test:e2e`）：启动、单击台词、双击统计、形象切换、设置保存、统计/设置窗口互斥与逐级返回、关闭后校验 sqlite；`playwright-core` 与 `resedit` 均为 devDependency，不进入运行时
 
 ## 9. 五要素落地位置
 

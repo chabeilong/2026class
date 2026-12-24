@@ -51,7 +51,7 @@ describe('reminder-core 提醒触发', () => {
 });
 
 describe('reminder-core 重置条件', () => {
-  it('暂停统计时清零连续计时、清空 snooze 且不触发', () => {
+  it('暂停统计时冻结连续计时与 snooze 且不触发', () => {
     const state: ReminderControllerState = {
       continuousActiveSeconds: 2000,
       snoozeUntilMs: 999_999,
@@ -61,7 +61,7 @@ describe('reminder-core 重置条件', () => {
       inputAt(10_000, 999, { settings: { ...DEFAULT_SETTINGS, paused: true } }),
     );
     expect(result.shouldTrigger).toBe(false);
-    expect(result.state).toEqual({ continuousActiveSeconds: 0, snoozeUntilMs: null });
+    expect(result.state).toEqual({ continuousActiveSeconds: 2000, snoozeUntilMs: 999_999 });
     expect(result.nextReminderInSeconds).toBe(0);
   });
 

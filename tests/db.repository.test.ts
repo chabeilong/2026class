@@ -32,12 +32,12 @@ describe('数据库迁移与表结构', () => {
   it('迁移幂等执行并创建全部表', async () => {
     const { database, repository, migrationResult } = await createContext();
 
-    expect(migrationResult.appliedVersions).toEqual([1, 2]);
-    expect(migrationResult.currentVersion).toBe(2);
+    expect(migrationResult.appliedVersions).toEqual([1, 2, 3]);
+    expect(migrationResult.currentVersion).toBe(3);
 
     const secondRun = runMigrations(database);
     expect(secondRun.appliedVersions).toEqual([]);
-    expect(secondRun.currentVersion).toBe(2);
+    expect(secondRun.currentVersion).toBe(3);
 
     const tableNames = database
       .query("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -54,7 +54,7 @@ describe('数据库迁移与表结构', () => {
     );
 
     const migrationRows = database.query('SELECT version FROM schema_migrations ORDER BY version');
-    expect(migrationRows.map((row) => row.version)).toEqual([1, 2]);
+    expect(migrationRows.map((row) => row.version)).toEqual([1, 2, 3]);
 
     expect(repository.getSettings()).toEqual(DEFAULT_SETTINGS);
     expect(repository.getSettings().launchAtLogin).toBe(true);
@@ -131,6 +131,7 @@ describe('app_settings 读写与校验', () => {
       launchAtLogin: true,
       alwaysOnTop: false,
       petScale: 1.25,
+      petAppearance: 'black' as const,
       soundEnabled: false,
       paused: true,
     };
@@ -204,10 +205,53 @@ describe('迁移 v2 兼容旧库', () => {
     `);
 
     const result = runMigrations(database);
-    expect(result.appliedVersions).toEqual([2]);
+    expect(result.appliedVersions).toEqual([2, 3]);
     const repository = new MiaoRepository(database);
     expect(repository.getSettings().launchAtLogin).toBe(true);
     expect(repository.getSettings().reminderMinutes).toBe(60);
+    expect(repository.getSettings().petAppearance).toBe('orange');
     expect(repository.getRuntimeState()?.continuousActiveSeconds).toBe(0);
+  });
+
+  it('迁移 v3 为 v2 旧库补充默认形象并保留已保存设置', async () => {
+    const { database } = await openDatabase({ wasmPath: WASM_PATH });
+    openDatabases.push(database);
+    database.exec(
+      'CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);',
+    );
+    database.run('INSERT INTO schema_migrations (version, applied_at) VALUES (1, ?), (2, ?)', [
+      '2026-12-23T00:00:00.000Z',
+      '2026-12-24T00:00:00.000Z',
+    ]);
+    database.exec(`
+      CREATE TABLE usage_daily (date_key TEXT PRIMARY KEY, active_seconds INTEGER NOT NULL DEFAULT 0 CHECK (active_seconds >= 0), reminder_count INTEGER NOT NULL DEFAULT 0 CHECK (reminder_count >= 0), updated_at TEXT NOT NULL);
+      CREATE TABLE reminder_log (id INTEGER PRIMARY KEY AUTOINCREMENT, date_key TEXT NOT NULL, triggered_at TEXT NOT NULL, action TEXT NOT NULL CHECK (action IN ('shown', 'snoozed', 'dismissed')));
+      CREATE TABLE app_settings (id INTEGER PRIMARY KEY CHECK (id = 1), reminder_minutes INTEGER NOT NULL DEFAULT 45 CHECK (reminder_minutes BETWEEN 10 AND 180), snooze_minutes INTEGER NOT NULL DEFAULT 5 CHECK (snooze_minutes BETWEEN 1 AND 60), idle_reset_seconds INTEGER NOT NULL DEFAULT 300 CHECK (idle_reset_seconds BETWEEN 60 AND 3600), launch_at_login INTEGER NOT NULL DEFAULT 1 CHECK (launch_at_login IN (0, 1)), always_on_top INTEGER NOT NULL DEFAULT 1 CHECK (always_on_top IN (0, 1)), pet_scale REAL NOT NULL DEFAULT 1 CHECK (pet_scale BETWEEN 0.5 AND 2), sound_enabled INTEGER NOT NULL DEFAULT 1 CHECK (sound_enabled IN (0, 1)), paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1)), updated_at TEXT NOT NULL);
+      CREATE TABLE window_state (id INTEGER PRIMARY KEY CHECK (id = 1), x INTEGER, y INTEGER, updated_at TEXT NOT NULL);
+      CREATE TABLE runtime_state (id INTEGER PRIMARY KEY CHECK (id = 1), continuous_active_seconds INTEGER NOT NULL DEFAULT 0 CHECK (continuous_active_seconds >= 0), updated_at TEXT NOT NULL);
+      INSERT INTO app_settings (id, reminder_minutes, snooze_minutes, updated_at) VALUES (1, 60, 10, '2026-12-24T00:00:00.000Z');
+      INSERT INTO runtime_state (id, continuous_active_seconds, updated_at) VALUES (1, 90, '2026-12-24T00:00:00.000Z');
+    `);
+
+    const result = runMigrations(database);
+    expect(result.appliedVersions).toEqual([3]);
+    expect(result.currentVersion).toBe(3);
+    const repository = new MiaoRepository(database);
+    expect(repository.getSettings().petAppearance).toBe('orange');
+    expect(repository.getSettings().reminderMinutes).toBe(60);
+    expect(repository.getSettings().snoozeMinutes).toBe(10);
+    expect(repository.getRuntimeState()?.continuousActiveSeconds).toBe(90);
+  });
+
+  it('迁移 v3 在列已存在但版本未记录时不重复执行 ALTER', async () => {
+    const { database } = await openDatabase({ wasmPath: WASM_PATH });
+    openDatabases.push(database);
+    expect(runMigrations(database).appliedVersions).toEqual([1, 2, 3]);
+    database.run('DELETE FROM schema_migrations WHERE version = 3');
+
+    const result = runMigrations(database);
+    expect(result.appliedVersions).toEqual([3]);
+    expect(result.currentVersion).toBe(3);
+    expect(new MiaoRepository(database).getSettings().petAppearance).toBe('orange');
   });
 });

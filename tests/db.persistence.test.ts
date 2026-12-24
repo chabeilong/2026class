@@ -39,7 +39,7 @@ describe('数据库文件持久化', () => {
     const first = await openDatabase({ filePath, wasmPath: WASM_PATH });
     expect(first.recoveredFromCorruption).toBe(false);
     const firstDb = trackDatabase(first.database);
-    expect(runMigrations(firstDb).appliedVersions).toEqual([1, 2]);
+    expect(runMigrations(firstDb).appliedVersions).toEqual([1, 2, 3]);
     const firstRepo = new MiaoRepository(firstDb);
 
     firstRepo.addActiveSeconds('2026-12-22', 60, '2026-12-22T02:00:00.000Z');
@@ -51,6 +51,7 @@ describe('数据库文件持久化', () => {
       reminderMinutes: 30,
       snoozeMinutes: 10,
       petScale: 1.25,
+      petAppearance: 'white' as const,
       soundEnabled: false,
       launchAtLogin: true,
       alwaysOnTop: false,
@@ -70,7 +71,7 @@ describe('数据库文件持久化', () => {
     expect(second.recoveredFromCorruption).toBe(false);
     const secondMigration = runMigrations(secondDb);
     expect(secondMigration.appliedVersions).toEqual([]);
-    expect(secondMigration.currentVersion).toBe(2);
+    expect(secondMigration.currentVersion).toBe(3);
 
     const secondRepo = new MiaoRepository(secondDb);
     expect(secondRepo.getUsageDay('2026-12-23')).toMatchObject({
@@ -116,7 +117,7 @@ describe('损坏数据库恢复', () => {
     expect(readFileSync(backupPath).equals(corruptContent)).toBe(true);
 
     const migrationResult = runMigrations(database);
-    expect(migrationResult.appliedVersions).toEqual([1, 2]);
+    expect(migrationResult.appliedVersions).toEqual([1, 2, 3]);
     const repository = new MiaoRepository(database);
     repository.saveWindowPosition({ x: 42, y: -43 });
     repository.persist();

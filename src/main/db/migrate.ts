@@ -1,5 +1,5 @@
 import type { AppDatabase } from './client';
-import { MIGRATIONS } from './schema';
+import { MIGRATIONS, SCHEMA_MIGRATIONS_SQL } from './schema';
 
 export interface MigrationResult {
   appliedVersions: number[];
@@ -7,9 +7,7 @@ export interface MigrationResult {
 }
 
 export function runMigrations(database: AppDatabase): MigrationResult {
-  database.exec(
-    'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);',
-  );
+  database.exec(SCHEMA_MIGRATIONS_SQL);
 
   const existingRows = database.query('SELECT version FROM schema_migrations ORDER BY version ASC');
   const appliedVersions = new Set(
@@ -25,7 +23,9 @@ export function runMigrations(database: AppDatabase): MigrationResult {
     }
     const appliedAt = new Date().toISOString();
     database.transaction(() => {
-      database.exec(migration.sql);
+      if (!migration.isApplied?.(database)) {
+        database.exec(migration.sql);
+      }
       database.run('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)', [
         migration.version,
         appliedAt,

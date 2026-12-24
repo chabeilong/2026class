@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { DEFAULT_SETTINGS } from '../src/shared/constants';
 import { installDomMocks } from './helpers/dom-setup';
 import {
   createDefaultHistory,
@@ -27,6 +28,7 @@ beforeEach(() => {
   controller.resetCalls();
   controller.setSnapshot(createDefaultSnapshot());
   controller.setHistory(createDefaultHistory());
+  controller.setSettings({ ...DEFAULT_SETTINGS });
 });
 
 afterEach(() => {
@@ -56,6 +58,32 @@ describe('统计面板界面', () => {
     const settingsButton = await screen.findByRole('button', { name: '设置' });
     fireEvent.click(settingsButton);
     expect(controller.calls.openSettings).toBe(1);
+  });
+
+  it('点击形象切换打开卡片，展示三种形象并可点击切换', async () => {
+    render(<DashboardView />);
+
+    fireEvent.click(await screen.findByRole('button', { name: '形象切换' }));
+    expect(await screen.findByRole('dialog', { name: '形象切换' })).toBeInTheDocument();
+
+    const powerCat = await screen.findByRole('button', { name: '力猫' });
+    const cuteCat = screen.getByRole('button', { name: '萌猫' });
+    const dazedCat = screen.getByRole('button', { name: '呆猫' });
+    expect(powerCat).toHaveAttribute('aria-pressed', 'true');
+    expect(cuteCat).toHaveAttribute('aria-pressed', 'false');
+    expect(dazedCat).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(dazedCat);
+
+    expect(controller.calls.saveSettings).toHaveLength(1);
+    expect(controller.calls.saveSettings[0]?.petAppearance).toBe('black');
+    await waitFor(() => {
+      expect(dazedCat).toHaveAttribute('aria-pressed', 'true');
+    });
+    expect(powerCat).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+    expect(screen.queryByRole('dialog', { name: '形象切换' })).not.toBeInTheDocument();
   });
 
   it('点击返回按钮回到小猫桌面', async () => {

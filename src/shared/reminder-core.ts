@@ -58,10 +58,17 @@ export function tickReminder(
   input: ReminderTickInput,
 ): ReminderTickResult {
   const reminderSeconds = input.settings.reminderMinutes * 60;
-  const shouldReset =
-    input.settings.paused ||
-    input.resetContinuous ||
-    input.idleSeconds >= input.settings.idleResetSeconds;
+  if (input.settings.paused) {
+    return {
+      state: {
+        continuousActiveSeconds: state.continuousActiveSeconds,
+        snoozeUntilMs: state.snoozeUntilMs,
+      },
+      shouldTrigger: false,
+      nextReminderInSeconds: 0,
+    };
+  }
+  const shouldReset = input.resetContinuous || input.idleSeconds >= input.settings.idleResetSeconds;
 
   let continuousActiveSeconds = state.continuousActiveSeconds;
   let snoozeUntilMs = state.snoozeUntilMs;

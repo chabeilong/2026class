@@ -101,6 +101,15 @@ describe('stats 周汇总与历史', () => {
       '周日',
     ]);
     expect(result.weekDays.map((day) => day.activeSeconds)).toEqual([120, 0, 3661, 0, 0, 0, 0]);
+    expect(result.weekDays.map((day) => day.isToday)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(result.weekActiveSeconds).toBe(3781);
   });
 

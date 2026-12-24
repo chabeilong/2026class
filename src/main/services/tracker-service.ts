@@ -4,7 +4,13 @@ import {
   REMINDER_TITLE,
   SAVE_INTERVAL_MS,
 } from '../../shared/constants';
-import { derivePetState, getNextReminderInSeconds, tickReminder } from '../../shared/reminder-core';
+import {
+  derivePetState,
+  dismissReminder,
+  getNextReminderInSeconds,
+  snoozeReminder,
+  tickReminder,
+} from '../../shared/reminder-core';
 import { buildHistoryDays, getDateKey, getWeekRange, getWeekSummary } from '../../shared/stats';
 import {
   applyTrackerEvent,
@@ -42,6 +48,10 @@ export interface TrackerServiceDependencies {
   clock?: () => number;
 }
 
+export interface SaveSettingsOptions {
+  keepContinuousOnResume?: boolean;
+}
+
 export class TrackerService {
   private readonly repository: MiaoRepository;
   private readonly power: PowerMonitorAdapter;
@@ -67,17 +77,21 @@ export class TrackerService {
     this.trackerState = createTrackerState(now, todayUsage?.activeSeconds ?? 0);
     const runtimeState = this.repository.getRuntimeState();
     let restoredContinuous = 0;
-    if (!this.settings.paused && runtimeState) {
-      const savedAtMs = Date.parse(runtimeState.updatedAt);
-      if (Number.isFinite(savedAtMs)) {
-        const closedElapsedSeconds = Math.max(0, (now - savedAtMs) / 1000);
-        let totalContinuous =
-          Math.max(0, runtimeState.continuousActiveSeconds) + closedElapsedSeconds;
-        const reminderSeconds = this.settings.reminderMinutes * 60;
-        if (reminderSeconds > 0) {
-          totalContinuous %= reminderSeconds;
+    if (runtimeState) {
+      if (this.settings.paused) {
+        restoredContinuous = Math.max(0, Math.floor(runtimeState.continuousActiveSeconds));
+      } else {
+        const savedAtMs = Date.parse(runtimeState.updatedAt);
+        if (Number.isFinite(savedAtMs)) {
+          const closedElapsedSeconds = Math.max(0, (now - savedAtMs) / 1000);
+          let totalContinuous =
+            Math.max(0, runtimeState.continuousActiveSeconds) + closedElapsedSeconds;
+          const reminderSeconds = this.settings.reminderMinutes * 60;
+          if (reminderSeconds > 0) {
+            totalContinuous %= reminderSeconds;
+          }
+          restoredContinuous = Math.floor(totalContinuous);
         }
-        restoredContinuous = Math.floor(totalContinuous);
       }
     }
     this.reminderState = { continuousActiveSeconds: restoredContinuous, snoozeUntilMs: null };
@@ -192,10 +206,7 @@ export class TrackerService {
     if (!this.isReminding) {
       return this.getSnapshot(now);
     }
-    this.reminderState = {
-      continuousActiveSeconds: this.reminderState.continuousActiveSeconds,
-      snoozeUntilMs: now + this.settings.snoozeMinutes * 60 * 1000,
-    };
+    this.reminderState = snoozeReminder(this.reminderState, this.settings.snoozeMinutes, now);
     this.isReminding = false;
     this.remindingSinceMs = null;
     this.repository.recordReminder(getDateKey(now), 'snoozed', new Date(now).toISOString());
@@ -207,10 +218,7 @@ export class TrackerService {
     if (!this.isReminding) {
       return this.getSnapshot(now);
     }
-    this.reminderState = {
-      continuousActiveSeconds: 0,
-      snoozeUntilMs: null,
-    };
+    this.reminderState = dismissReminder(this.reminderState);
     this.isReminding = false;
     this.remindingSinceMs = null;
     this.repository.recordReminder(getDateKey(now), 'dismissed', new Date(now).toISOString());
@@ -218,16 +226,21 @@ export class TrackerService {
     return this.emitSnapshot(now);
   }
 
-  saveSettings(next: Settings, now = this.clock()): Settings {
+  saveSettings(next: Settings, now = this.clock(), options: SaveSettingsOptions = {}): Settings {
+    const wasPaused = this.settings.paused;
     const saved = this.repository.saveSettings(next, new Date(now).toISOString());
     this.settings = saved;
     if (saved.paused) {
-      this.reminderState = {
-        continuousActiveSeconds: 0,
-        snoozeUntilMs: null,
-      };
       this.isReminding = false;
       this.remindingSinceMs = null;
+    } else if (wasPaused) {
+      this.trackerState = { ...this.trackerState, lastTickAt: now };
+      if (!options.keepContinuousOnResume) {
+        this.reminderState = {
+          continuousActiveSeconds: 0,
+          snoozeUntilMs: null,
+        };
+      }
     }
     this.flush(now);
     this.broadcaster.broadcastSettings(saved);
@@ -235,8 +248,8 @@ export class TrackerService {
     return saved;
   }
 
-  resetSettings(now = this.clock()): Settings {
-    return this.saveSettings({ ...DEFAULT_SETTINGS }, now);
+  resetSettings(now = this.clock(), options: SaveSettingsOptions = {}): Settings {
+    return this.saveSettings({ ...DEFAULT_SETTINGS }, now, options);
   }
 
   getHistory(now = this.clock()): HistoryDay[] {

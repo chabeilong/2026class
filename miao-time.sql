@@ -1,6 +1,6 @@
 -- 喵时（MiaoTime）数据库导出
 -- 数据库引擎：SQLite（应用运行时使用 sql.js WASM；打包版默认位于 exe 同级 data\miao-time.db，目录不可写时回退 %APPDATA%\miao-time\miao-time.db）
--- 内容：建表语句（6 张表 + 1 个索引）+ 虚构的演示数据（对应迁移版本 2）
+-- 内容：建表语句（6 张表 + 1 个索引）+ 虚构的演示数据（对应迁移版本 3）
 -- 还原方式：在空的 SQLite 数据库中执行本文件（DB Browser for SQLite 或 sqlite3 demo.db < miao-time.sql）。
 --          应用首次启动时也会通过 src/main/db/migrate.ts 幂等创建这些表与默认行。
 -- 编码：UTF-8
@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
   launch_at_login INTEGER NOT NULL DEFAULT 1 CHECK (launch_at_login IN (0, 1)),
   always_on_top INTEGER NOT NULL DEFAULT 1 CHECK (always_on_top IN (0, 1)),
   pet_scale REAL NOT NULL DEFAULT 1 CHECK (pet_scale BETWEEN 0.5 AND 2),
+  pet_appearance TEXT NOT NULL DEFAULT 'orange' CHECK (pet_appearance IN ('orange', 'white', 'black')),
   sound_enabled INTEGER NOT NULL DEFAULT 1 CHECK (sound_enabled IN (0, 1)),
   paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1)),
   updated_at TEXT NOT NULL
@@ -68,14 +69,15 @@ CREATE TABLE IF NOT EXISTS runtime_state (
 
 INSERT INTO schema_migrations (version, applied_at) VALUES
   (1, '2026-12-17T08:00:00.000Z'),
-  (2, '2026-12-24T08:00:00.000Z');
+  (2, '2026-12-24T08:00:00.000Z'),
+  (3, '2026-12-24T20:30:00.000Z');
 
 INSERT INTO app_settings (
   id, reminder_minutes, snooze_minutes, idle_reset_seconds,
-  launch_at_login, always_on_top, pet_scale, sound_enabled, paused, updated_at
+  launch_at_login, always_on_top, pet_scale, pet_appearance, sound_enabled, paused, updated_at
 ) VALUES (
   1, 45, 5, 300,
-  1, 1, 1, 1, 0, '2026-12-23T12:00:00.000Z'
+  1, 1, 1, 'orange', 1, 0, '2026-12-23T12:00:00.000Z'
 );
 
 INSERT INTO window_state (id, x, y, updated_at) VALUES

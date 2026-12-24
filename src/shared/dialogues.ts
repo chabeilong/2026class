@@ -1,25 +1,34 @@
 import { DIALOGUE_COOLDOWN_MS } from './constants';
+import type { PetAppearance } from './types';
 
 export const DIALOGUES: readonly string[] = [
-  '喵～今天也要加油呀！',
-  '摸我干嘛，快去学习啦～',
-  '喵呜，喝口水休息一下吧。',
-  '你点我一下，我就开心一下！',
-  '今天也要元气满满哦！',
-  '学习累了就看看我吧，喵～',
-  '别划水啦，我都看见啦！',
+  '工作累了就看看我吧，喵～',
   '喵？你在忙什么呀？',
-  '我在这儿陪着你呢～',
   '记得眨眨眼睛放松一下哦。',
-  '作业写完记得来找我玩！',
-  '喵喵喵～我是一只快乐的小猫。',
 ];
 
-export function pickDialogue(random: () => number = Math.random): string {
+export const APPEARANCE_DIALOGUES: Record<PetAppearance, readonly string[]> = {
+  orange: ['今天锻炼肌肉了吗！', '咪，强壮！人，也要强壮！', '肌肉 ✧ω✧'],
+  white: ['加油呀~', '祝你工作顺利~', '保持好心情=^ω^='],
+  black: ['开饭了吗？', '吃什么？', '进食=ΦωΦ='],
+};
+
+export function getDialogues(appearance?: PetAppearance): readonly string[] {
+  if (!appearance) {
+    return DIALOGUES;
+  }
+  return [...DIALOGUES, ...APPEARANCE_DIALOGUES[appearance]];
+}
+
+export function pickDialogue(
+  random: () => number = Math.random,
+  appearance?: PetAppearance,
+): string {
+  const pool = getDialogues(appearance);
   const value = random();
   const normalized = Number.isFinite(value) ? Math.min(Math.max(value, 0), 0.999999) : 0;
-  const index = Math.floor(normalized * DIALOGUES.length);
-  return DIALOGUES[index] ?? '喵～';
+  const index = Math.floor(normalized * pool.length);
+  return pool[index] ?? '喵～';
 }
 
 export function canTriggerDialogue(lastTriggerAt: number | null, now: number): boolean {

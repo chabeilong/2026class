@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, Menu, Notification, powerMonitor, screen } from 'electron';
+import { app, dialog, Menu, Notification, powerMonitor, screen } from 'electron';
 
 import { IPC_CHANNELS } from '../shared/channels';
-import { APP_ID } from '../shared/constants';
+import { APP_ID, APP_NAME, DEFAULT_SETTINGS } from '../shared/constants';
 import type { Settings, TrackerSnapshot } from '../shared/types';
 import { applyAutoLaunch } from './auto-launch';
 import { migrateLegacyDatabase, resolveDatabaseLocation } from './data-path';
@@ -16,7 +16,7 @@ import { logger } from './logger';
 import { PetDragController } from './pet-drag';
 import { TrackerService } from './services/tracker-service';
 import { startTimerLoop } from './timer-loop';
-import { buildTrayMenuTemplate, MiaoTray } from './tray';
+import { buildTrayMenuTemplate, MiaoTray, type TrayActions } from './tray';
 import { WindowManager } from './windows';
 
 let database: AppDatabase | null = null;
@@ -121,6 +121,7 @@ async function startApplication(): Promise<void> {
     tray?.refresh({
       paused: service.getSettings().paused,
       petVisible: manager.isPetVisible(),
+      petAppearance: service.getSettings().petAppearance,
     });
   };
 
@@ -128,6 +129,36 @@ async function startApplication(): Promise<void> {
     applyAutoLaunch(settings.launchAtLogin);
     manager.setPetAlwaysOnTop(settings.alwaysOnTop);
     refreshTray();
+  };
+
+  const askResumePrevious = async (): Promise<boolean> => {
+    const options = {
+      type: 'question' as const,
+      title: APP_NAME,
+      message: '是否继续上次的时间？',
+      detail: '选择“是”会接着暂停前的剩余时间继续计时；选择“否”会重新计时。',
+      buttons: ['是', '否'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    };
+    const petWindow = manager.getPetWindow();
+    const result =
+      petWindow !== null
+        ? await dialog.showMessageBox(petWindow, options)
+        : await dialog.showMessageBox(options);
+    return result.response === 0;
+  };
+
+  const saveSettingsFromUser = async (next: Settings, isReset = false): Promise<Settings> => {
+    const previous = service.getSettings();
+    const resuming = previous.paused && !next.paused;
+    const keepContinuous = resuming ? await askResumePrevious() : false;
+    const saved = isReset
+      ? service.resetSettings(Date.now(), { keepContinuousOnResume: keepContinuous })
+      : service.saveSettings(next, Date.now(), { keepContinuousOnResume: keepContinuous });
+    applySettingsSideEffects(saved);
+    return saved;
   };
 
   const controller = new PetDragController({
@@ -145,13 +176,12 @@ async function startApplication(): Promise<void> {
   });
   dragController = controller;
 
-  const trayActions = {
+  const trayActions: TrayActions = {
     openDashboard: () => manager.openDashboard(),
     openSettings: () => manager.openSettings(),
     togglePause: () => {
       const current = service.getSettings();
-      const saved = service.saveSettings({ ...current, paused: !current.paused });
-      applySettingsSideEffects(saved);
+      void saveSettingsFromUser({ ...current, paused: !current.paused });
     },
     togglePetVisibility: () => {
       manager.togglePetVisibility();
@@ -161,6 +191,13 @@ async function startApplication(): Promise<void> {
       const position = manager.resetPetPosition();
       repository.saveWindowPosition(position);
       service.flush();
+    },
+    setAppearance: (appearance) => {
+      const current = service.getSettings();
+      if (current.petAppearance !== appearance) {
+        const saved = service.saveSettings({ ...current, petAppearance: appearance });
+        applySettingsSideEffects(saved);
+      }
     },
     quit: () => {
       app.quit();
@@ -173,6 +210,7 @@ async function startApplication(): Promise<void> {
         {
           paused: service.getSettings().paused,
           petVisible: manager.isPetVisible(),
+          petAppearance: service.getSettings().petAppearance,
         },
         trayActions,
       ),
@@ -182,12 +220,18 @@ async function startApplication(): Promise<void> {
 
   tray = new MiaoTray(
     resolveIconPath('tray.png'),
-    { paused: service.getSettings().paused, petVisible: manager.isPetVisible() },
+    {
+      paused: service.getSettings().paused,
+      petVisible: manager.isPetVisible(),
+      petAppearance: service.getSettings().petAppearance,
+    },
     trayActions,
   );
 
   registerIpcHandlers({
     trackerService: service,
+    saveSettings: (settings) => saveSettingsFromUser(settings),
+    resetSettings: () => saveSettingsFromUser({ ...DEFAULT_SETTINGS }, true),
     openDashboard: () => manager.openDashboard(),
     openSettings: (sender) => manager.openSettingsFromSender(sender),
     goBack: (sender) => manager.goBack(sender),
@@ -199,7 +243,6 @@ async function startApplication(): Promise<void> {
       controller.end();
     },
     showPetContextMenu,
-    onSettingsSaved: (settings) => applySettingsSideEffects(settings),
   });
 
   powerMonitor.on('lock-screen', () => {

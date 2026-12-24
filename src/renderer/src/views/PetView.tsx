@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from '@shared/constants';
 import { formatCountdown, formatDuration } from '@shared/format';
 import { useEffect, useRef, useState } from 'react';
 
@@ -30,28 +31,36 @@ function openDashboard(): void {
   void bridge.openDashboard();
 }
 
+const ignoreClick = (): void => undefined;
+
 export function PetView() {
   const snapshot = useTracker();
   const settings = useSettings();
-  const dialogue = usePetDialogue();
+  const dialogue = usePetDialogue(settings);
   const [hovered, setHovered] = useState(false);
   const wasRemindingRef = useRef(false);
 
   const isReminding = snapshot?.petState === 'reminding';
   const isSleepy = snapshot?.petState === 'sleepy';
   const paused = snapshot?.paused ?? false;
-  const reminderMinutes = settings?.reminderMinutes ?? 45;
+  const reminderMinutes = settings?.reminderMinutes ?? DEFAULT_SETTINGS.reminderMinutes;
   const totalReminderSeconds = Math.max(1, reminderMinutes * 60);
   const nextReminderInSeconds = snapshot?.nextReminderInSeconds ?? totalReminderSeconds;
   const progress = Math.min(1, Math.max(0, nextReminderInSeconds / totalReminderSeconds));
   const countdownText = formatCountdown(nextReminderInSeconds);
   const todayActiveSeconds = snapshot?.todayActiveSeconds ?? 0;
   const petScale = settings?.petScale ?? 1;
+  const appearance = settings?.petAppearance ?? DEFAULT_SETTINGS.petAppearance;
   const mood = resolvePetMood(isReminding, dialogue.happy, isSleepy);
 
   const { dragging, handlers } = usePetDrag({
     onSingleClick: dialogue.trigger,
     onDoubleClick: openDashboard,
+  });
+  const { dragging: ringDragging, handlers: ringHandlers } = usePetDrag({
+    onSingleClick: ignoreClick,
+    onDoubleClick: ignoreClick,
+    clicksEnabled: false,
   });
 
   useEffect(() => {
@@ -111,6 +120,7 @@ export function PetView() {
         <div className="relative">
           <PetCatButton
             mood={mood}
+            appearance={appearance}
             dragging={dragging}
             handlers={handlers}
             onHoverChange={setHovered}
@@ -123,7 +133,13 @@ export function PetView() {
           />
         </div>
 
-        <ProgressRing progress={progress} countdown={countdownText} paused={paused} />
+        <ProgressRing
+          progress={progress}
+          countdown={countdownText}
+          paused={paused}
+          handlers={ringHandlers}
+          dragging={ringDragging}
+        />
       </div>
     </main>
   );

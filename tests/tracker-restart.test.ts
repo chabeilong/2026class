@@ -8,6 +8,7 @@ import { type AppDatabase, openDatabase } from '../src/main/db/client';
 import { runMigrations } from '../src/main/db/migrate';
 import { MiaoRepository } from '../src/main/db/repository';
 import { TrackerService } from '../src/main/services/tracker-service';
+import { DEFAULT_SETTINGS } from '../src/shared/constants';
 
 const WASM_PATH = join(process.cwd(), 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');
 const openedDatabases: AppDatabase[] = [];
@@ -97,6 +98,36 @@ describe('退出后重新打开时间连续', () => {
     const resumed = reopened.service.getSnapshot(now);
     expect(resumed.continuousActiveSeconds).toBe(45 * 60 - remainingAtExit + 5 * 60);
     expect(resumed.nextReminderInSeconds).toBe(38 * 60 + 27);
+    reopened.database.close();
+  });
+
+  it('暂停状态下重启保留连续活跃，恢复选择继续时接着上次剩余时间', async () => {
+    const filePath = makeTempFilePath();
+    const start = new Date(2026, 11, 24, 10, 0, 0).getTime();
+
+    let now = start;
+    const first = await openService(filePath, () => now);
+    first.service.sample(now);
+    now = start + 5000;
+    first.service.sample(now);
+    first.service.saveSettings({ ...DEFAULT_SETTINGS, paused: true }, start + 6000);
+    first.database.close();
+
+    now = start + 60_000;
+    const reopened = await openService(filePath, () => now);
+    const pausedSnapshot = reopened.service.getSnapshot(now);
+    expect(pausedSnapshot.paused).toBe(true);
+    expect(pausedSnapshot.continuousActiveSeconds).toBe(5);
+    expect(pausedSnapshot.todayActiveSeconds).toBe(5);
+
+    reopened.service.saveSettings({ ...DEFAULT_SETTINGS, paused: false }, now, {
+      keepContinuousOnResume: true,
+    });
+    reopened.service.sample(now);
+    now = start + 65_000;
+    const resumed = reopened.service.sample(now);
+    expect(resumed.todayActiveSeconds).toBe(10);
+    expect(resumed.continuousActiveSeconds).toBe(10);
     reopened.database.close();
   });
 

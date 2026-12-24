@@ -1,4 +1,5 @@
 import { canTriggerDialogue, pickDialogue } from '@shared/dialogues';
+import type { Settings } from '@shared/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface PetDialogueState {
@@ -10,12 +11,15 @@ export interface PetDialogueState {
 const DIALOGUE_VISIBLE_MS = 3200;
 const HAPPY_VISIBLE_MS = 1600;
 
-export function usePetDialogue(): PetDialogueState {
+export function usePetDialogue(
+  settings?: Pick<Settings, 'petAppearance'> | null,
+): PetDialogueState {
   const [dialogue, setDialogue] = useState<string | null>(null);
   const [happy, setHappy] = useState(false);
   const lastTriggerAtRef = useRef<number | null>(null);
   const dialogueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const happyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const appearance = settings?.petAppearance;
 
   const trigger = useCallback(() => {
     const now = Date.now();
@@ -23,7 +27,7 @@ export function usePetDialogue(): PetDialogueState {
       return;
     }
     lastTriggerAtRef.current = now;
-    setDialogue(pickDialogue());
+    setDialogue(pickDialogue(Math.random, appearance));
     setHappy(true);
 
     if (dialogueTimerRef.current !== null) {
@@ -41,7 +45,7 @@ export function usePetDialogue(): PetDialogueState {
       happyTimerRef.current = null;
       setHappy(false);
     }, HAPPY_VISIBLE_MS);
-  }, []);
+  }, [appearance]);
 
   useEffect(
     () => () => {

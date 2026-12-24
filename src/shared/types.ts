@@ -1,5 +1,7 @@
 export type PetState = 'idle' | 'happy' | 'sleepy' | 'reminding';
 
+export type PetAppearance = 'orange' | 'white' | 'black';
+
 export type ReminderAction = 'shown' | 'snoozed' | 'dismissed';
 
 export interface UsageDay {
@@ -16,6 +18,7 @@ export interface Settings {
   launchAtLogin: boolean;
   alwaysOnTop: boolean;
   petScale: number;
+  petAppearance: PetAppearance;
   soundEnabled: boolean;
   paused: boolean;
 }
@@ -24,6 +27,7 @@ export interface WeekDay {
   date: string;
   label: string;
   activeSeconds: number;
+  isToday: boolean;
 }
 
 export interface TrackerSnapshot {

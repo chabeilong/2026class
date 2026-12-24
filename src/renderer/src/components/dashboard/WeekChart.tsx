@@ -1,5 +1,4 @@
 import { formatDuration } from '@shared/format';
-import { getDateKey } from '@shared/stats';
 import type { WeekDay } from '@shared/types';
 import {
   Bar,
@@ -17,7 +16,6 @@ interface WeekChartProps {
 }
 
 export function WeekChart({ weekDays }: WeekChartProps) {
-  const todayKey = getDateKey(Date.now());
   const hasActivity = weekDays.some((day) => day.activeSeconds > 0);
 
   if (!hasActivity) {
@@ -62,7 +60,7 @@ export function WeekChart({ weekDays }: WeekChartProps) {
             {weekDays.map((day, index) => (
               <Cell
                 key={day.date}
-                fill={day.date === todayKey ? '#FF9A5C' : index % 2 === 0 ? '#FFD166' : '#6FC7B8'}
+                fill={day.isToday ? '#FF9A5C' : index % 2 === 0 ? '#FFD166' : '#6FC7B8'}
                 stroke="#2B2A33"
                 strokeWidth={2}
               />

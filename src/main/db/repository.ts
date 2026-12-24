@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../shared/constants';
 import { parseSettings, parseWindowPosition, reminderActionSchema } from '../../shared/schemas';
 import type {
+  PetAppearance,
   ReminderAction,
   RuntimeState,
   Settings,
@@ -24,6 +25,12 @@ function toText(value: DbRow[string], fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
+function toPetAppearance(value: DbRow[string]): PetAppearance {
+  return value === 'white' || value === 'black' || value === 'orange'
+    ? value
+    : DEFAULT_SETTINGS.petAppearance;
+}
+
 function mapUsageRow(row: DbRow): UsageDay {
   return {
     dateKey: toText(row.date_key),
@@ -38,8 +45,8 @@ const USAGE_COLUMNS = 'date_key, active_seconds, reminder_count, updated_at';
 const SETTINGS_SAVE_SQL = `
 INSERT INTO app_settings (
   id, reminder_minutes, snooze_minutes, idle_reset_seconds, launch_at_login,
-  always_on_top, pet_scale, sound_enabled, paused, updated_at
-) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  always_on_top, pet_scale, pet_appearance, sound_enabled, paused, updated_at
+) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
   reminder_minutes = excluded.reminder_minutes,
   snooze_minutes = excluded.snooze_minutes,
@@ -47,6 +54,7 @@ ON CONFLICT(id) DO UPDATE SET
   launch_at_login = excluded.launch_at_login,
   always_on_top = excluded.always_on_top,
   pet_scale = excluded.pet_scale,
+  pet_appearance = excluded.pet_appearance,
   sound_enabled = excluded.sound_enabled,
   paused = excluded.paused,
   updated_at = excluded.updated_at
@@ -165,6 +173,7 @@ export class MiaoRepository {
       launchAtLogin: toNumber(row.launch_at_login) === 1,
       alwaysOnTop: toNumber(row.always_on_top, 1) === 1,
       petScale: toNumber(row.pet_scale, DEFAULT_SETTINGS.petScale),
+      petAppearance: toPetAppearance(row.pet_appearance),
       soundEnabled: toNumber(row.sound_enabled, 1) === 1,
       paused: toNumber(row.paused) === 1,
     };
@@ -179,6 +188,7 @@ export class MiaoRepository {
       validated.launchAtLogin ? 1 : 0,
       validated.alwaysOnTop ? 1 : 0,
       validated.petScale,
+      validated.petAppearance,
       validated.soundEnabled ? 1 : 0,
       validated.paused ? 1 : 0,
       nowIso,

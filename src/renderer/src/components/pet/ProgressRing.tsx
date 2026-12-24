@@ -1,18 +1,35 @@
+import type { PetDragHandlers } from '../../hooks/use-pet-drag';
+
 interface ProgressRingProps {
   progress: number;
   countdown: string;
   paused: boolean;
+  handlers?: PetDragHandlers;
+  dragging?: boolean;
 }
 
 const RADIUS = 26;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export function ProgressRing({ progress, countdown, paused }: ProgressRingProps) {
+export function ProgressRing({
+  progress,
+  countdown,
+  paused,
+  handlers,
+  dragging = false,
+}: ProgressRingProps) {
   const clamped = Math.min(1, Math.max(0, progress));
   const label = paused ? '统计暂停中' : `距离下次休息还有 ${countdown}`;
+  const cursorClass = handlers ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : '';
 
   return (
-    <div className="mt-0.5 flex flex-col items-center" role="img" aria-label={label}>
+    <div
+      className={`mt-0.5 flex touch-none flex-col items-center ${cursorClass}`}
+      data-pet-hit={handlers ? 'true' : undefined}
+      role="img"
+      aria-label={label}
+      {...handlers}
+    >
       <svg viewBox="0 0 64 64" className="h-[58px] w-[58px]" aria-hidden="true">
         <circle
           cx="32"
